@@ -1,0 +1,243 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Stateless.Cameras
+{
+    /// <summary>
+    /// Fades whatever geometry sits between the camera and the player, so the 3/4 view
+    /// never loses the character behind a wall.
+    ///
+    /// The Junction Room is a sealed box with 7m walls, so from most positions the
+    /// camera is looking through at least one of them. The alternative fix — pulling the
+    /// camera in until it clears the obstruction — would fight FollowCamera's damping and
+    /// break the fixed yaw that PlayerMotor's world-axis input mapping depends on
+    /// (FollowCamera's "Fixed yaw" note). So the occluders move out of the way instead of
+    /// the camera.
+    ///
+    /// Two things a naive "just set the alpha" misses:
+    /// 1. URP's Lit shader ignores _BaseColor's alpha entirely while its surface type is
+    ///    Opaque. Fading needs a genuinely transparent material, so each source material
+    ///    gets one transparent twin built at runtime.
+    /// 2. Because that twin is shared by every renderer using the same source material,
+    ///    per-renderer alpha has to come from a MaterialPropertyBlock — otherwise fading
+    ///    one wall fades every wall cut from the same material.
+    ///
+    /// Fades are exponential (k = 1 - exp(-rate * dt)) so they stay frame-rate
+    /// independent, matching FollowCamera and PlayerMotor.
+    /// </summary>
+    public class CameraOccluderFade : MonoBehaviour
+    {
+        [SerializeField] private Transform target;
+
+        [Header("Detection")]
+        [Tooltip("Radius of the cast from camera to player. Deliberately thin: a fat cast also catches walls merely standing beside the player, which reads as surfaces dissolving for no reason.")]
+        [SerializeField] private float castRadius = 0.15f;
+        [Tooltip("Stop the cast short of the player by this much, so the surface being leaned on is never itself treated as the thing hiding them.")]
+        [SerializeField] private float playerClearance = 0.3f;
+        [Tooltip("Aim the cast at the player's chest rather than the feet, so the floor underfoot is never treated as an occluder.")]
+        [SerializeField] private float targetHeightOffset = 0.9f;
+        [SerializeField] private LayerMask occluderMask = ~0;
+
+        [Header("Fade")]
+        [Tooltip("Alpha an occluding surface settles at. Low enough to read the character through, high enough that the wall still reads as a wall.")]
+        [Range(0f, 1f)][SerializeField] private float fadedAlpha = 0.2f;
+        [Tooltip("Fade-out rate. Faster than the return so the character is never briefly lost behind a wall the camera just swung behind.")]
+        [SerializeField] private float fadeOutRate = 14f;
+        [Tooltip("Fade-back-in rate. Slower, so walls don't pop opaque the instant the player clears them.")]
+        [SerializeField] private float fadeInRate = 6f;
+
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int SurfaceId = Shader.PropertyToID("_Surface");
+        private static readonly int BlendId = Shader.PropertyToID("_Blend");
+        private static readonly int SrcBlendId = Shader.PropertyToID("_SrcBlend");
+        private static readonly int DstBlendId = Shader.PropertyToID("_DstBlend");
+        private static readonly int ZWriteId = Shader.PropertyToID("_ZWrite");
+
+        /// <summary>One faded renderer's bookkeeping: what it looked like opaque, and where its alpha currently is.</summary>
+        private class Occluder
+        {
+            public Renderer Renderer;
+            public Material[] Opaque;
+            public Material[] Faded;
+            public Color[] BaseColors;
+            public float Alpha = 1f;
+            public bool HitThisFrame;
+            public bool Swapped;
+        }
+
+        private readonly Dictionary<Renderer, Occluder> _occluders = new Dictionary<Renderer, Occluder>();
+        private readonly Dictionary<Material, Material> _twins = new Dictionary<Material, Material>();
+        private readonly List<Renderer> _finished = new List<Renderer>();
+        private readonly RaycastHit[] _hits = new RaycastHit[32];
+        private MaterialPropertyBlock _block;
+        private Transform _root;
+
+        private void Awake()
+        {
+            _block = new MaterialPropertyBlock();
+            if (target != null) _root = target.root;
+        }
+
+        // LateUpdate, and ordered after FollowCamera by running the cast from the
+        // camera's already-updated position — fading against last frame's position
+        // would lag visibly during fast Gas drift.
+        private void LateUpdate()
+        {
+            if (target == null) return;
+
+            foreach (var kv in _occluders) kv.Value.HitThisFrame = false;
+
+            MarkOccluders();
+
+            float dt = Time.deltaTime;
+            _finished.Clear();
+
+            foreach (var kv in _occluders)
+            {
+                Occluder occ = kv.Value;
+                if (occ.Renderer == null) { _finished.Add(kv.Key); continue; }
+
+                float goal = occ.HitThisFrame ? fadedAlpha : 1f;
+                float rate = occ.HitThisFrame ? fadeOutRate : fadeInRate;
+                occ.Alpha = Mathf.Lerp(occ.Alpha, goal, 1f - Mathf.Exp(-rate * dt));
+
+                // Fully opaque again and nothing is blocking it: hand the renderer its
+                // original materials back and stop tracking it entirely.
+                if (!occ.HitThisFrame && occ.Alpha > 0.995f)
+                {
+                    Restore(occ);
+                    _finished.Add(kv.Key);
+                    continue;
+                }
+
+                Apply(occ);
+            }
+
+            for (int i = 0; i < _finished.Count; i++) _occluders.Remove(_finished[i]);
+        }
+
+        private void MarkOccluders()
+        {
+            Vector3 origin = transform.position;
+            Vector3 aim = target.position + Vector3.up * targetHeightOffset;
+            Vector3 delta = aim - origin;
+            float distance = delta.magnitude;
+            if (distance < 0.01f) return;
+
+            // Only the stretch that can actually hide the player: stopping short of them
+            // keeps the wall they are pressed against out of the results, and the thin
+            // radius keeps walls merely flanking them out too. Both were false positives
+            // with a wide cast run all the way to the chest.
+            float span = distance - playerClearance;
+            if (span <= 0f) return;
+
+            int count = Physics.SphereCastNonAlloc(
+                origin, castRadius, delta / distance, _hits, span,
+                occluderMask, QueryTriggerInteraction.Ignore);
+
+            for (int i = 0; i < count; i++)
+            {
+                var r = _hits[i].collider.GetComponent<Renderer>();
+                // Collider-only geometry (the invisible ceiling) and the player's own
+                // visuals are both correctly skipped here.
+                if (r == null) continue;
+                if (_root != null && _hits[i].collider.transform.root == _root) continue;
+
+                Occluder occ;
+                if (!_occluders.TryGetValue(r, out occ))
+                {
+                    occ = Build(r);
+                    if (occ == null) continue;
+                    _occluders.Add(r, occ);
+                }
+                occ.HitThisFrame = true;
+            }
+        }
+
+        private Occluder Build(Renderer r)
+        {
+            var opaque = r.sharedMaterials;
+            if (opaque == null || opaque.Length == 0) return null;
+
+            var faded = new Material[opaque.Length];
+            var colors = new Color[opaque.Length];
+            for (int i = 0; i < opaque.Length; i++)
+            {
+                if (opaque[i] == null) return null;
+                faded[i] = TransparentTwin(opaque[i]);
+                colors[i] = opaque[i].HasProperty(BaseColorId)
+                    ? opaque[i].GetColor(BaseColorId)
+                    : Color.white;
+            }
+
+            return new Occluder { Renderer = r, Opaque = opaque, Faded = faded, BaseColors = colors };
+        }
+
+        /// <summary>
+        /// One transparent copy per source material, created lazily and shared. Per-renderer
+        /// alpha comes from the property block in Apply, not from these.
+        /// </summary>
+        private Material TransparentTwin(Material source)
+        {
+            Material twin;
+            if (_twins.TryGetValue(source, out twin) && twin != null) return twin;
+
+            twin = new Material(source) { name = source.name + " (Faded)" };
+            twin.SetFloat(SurfaceId, 1f); // URP: 0 = Opaque, 1 = Transparent
+            twin.SetFloat(BlendId, 0f);   // Alpha blend
+            twin.SetInt(SrcBlendId, (int)BlendMode.SrcAlpha);
+            twin.SetInt(DstBlendId, (int)BlendMode.OneMinusSrcAlpha);
+            twin.SetFloat(ZWriteId, 0f);
+            twin.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            twin.DisableKeyword("_ALPHATEST_ON");
+            twin.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            twin.renderQueue = (int)RenderQueue.Transparent;
+
+            _twins[source] = twin;
+            return twin;
+        }
+
+        private void Apply(Occluder occ)
+        {
+            if (!occ.Swapped)
+            {
+                occ.Renderer.sharedMaterials = occ.Faded;
+                occ.Swapped = true;
+            }
+
+            occ.Renderer.GetPropertyBlock(_block);
+            Color c = occ.BaseColors[0];
+            _block.SetColor(BaseColorId, new Color(c.r, c.g, c.b, occ.Alpha));
+            occ.Renderer.SetPropertyBlock(_block);
+        }
+
+        private void Restore(Occluder occ)
+        {
+            if (occ.Renderer == null) return;
+            occ.Renderer.SetPropertyBlock(null);
+            if (occ.Swapped)
+            {
+                occ.Renderer.sharedMaterials = occ.Opaque;
+                occ.Swapped = false;
+            }
+        }
+
+        private void OnDisable()
+        {
+            foreach (var kv in _occluders) Restore(kv.Value);
+            _occluders.Clear();
+        }
+
+        private void OnDestroy()
+        {
+            // Runtime-created materials aren't owned by the asset database, so they leak
+            // if nobody destroys them.
+            foreach (var kv in _twins)
+            {
+                if (kv.Value != null) Destroy(kv.Value);
+            }
+            _twins.Clear();
+        }
+    }
+}

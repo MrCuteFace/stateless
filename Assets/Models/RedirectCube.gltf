@@ -1,0 +1,200 @@
+{
+  "asset": {
+    "generator": "glTF-Transform v4.4.1",
+    "version": "2.0"
+  },
+  "accessors": [
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 30000,
+      "bufferView": 3,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 9805,
+      "max": [
+        0.3791849911212921,
+        0.3837679922580719,
+        -0.000045000000682193786
+      ],
+      "min": [
+        -0.3776940107345581,
+        -0.39542800188064575,
+        -0.7788389921188354
+      ],
+      "bufferView": 4,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 9805,
+      "bufferView": 4,
+      "byteOffset": 12
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 9805,
+      "bufferView": 4,
+      "byteOffset": 24
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 373760,
+      "byteLength": 9308
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 383072,
+      "byteLength": 44606
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 427680,
+      "byteLength": 36814
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 60000,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 60000,
+      "byteLength": 313760,
+      "byteStride": 32,
+      "target": 34962
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 4
+    },
+    {
+      "sampler": 0,
+      "source": 3
+    },
+    {
+      "sampler": 0,
+      "source": 5
+    }
+  ],
+  "images": [
+    {
+      "name": "texture_pbr_20250901_normal",
+      "mimeType": "image/webp",
+      "bufferView": 0
+    },
+    {
+      "name": "texture_pbr_20250901",
+      "mimeType": "image/webp",
+      "bufferView": 1
+    },
+    {
+      "name": "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+      "mimeType": "image/webp",
+      "bufferView": 2
+    },
+    {
+      "name": "texture_pbr_20250901_normal_png",
+      "uri": "texture_pbr_20250901_normal.png"
+    },
+    {
+      "name": "texture_pbr_20250901_png",
+      "uri": "texture_pbr_20250901.png"
+    },
+    {
+      "name": "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness_png",
+      "uri": "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness.png"
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 464496,
+      "uri": "RedirectCube.bin"
+    }
+  ],
+  "materials": [
+    {
+      "name": "Material.001",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularColorFactor": [
+            2,
+            2,
+            2
+          ]
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "node_0",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 1,
+            "NORMAL": 2,
+            "TEXCOORD_0": 3
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 0
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "node_0",
+      "rotation": [
+        0.7071068286895752,
+        0,
+        0,
+        0.7071068286895752
+      ],
+      "mesh": 0
+    }
+  ],
+  "scenes": [
+    {
+      "name": "convert",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "extensionsUsed": [
+    "KHR_materials_specular"
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "rigged_character_glb": {
+    "url": "https://v3b.fal.media/files/b/0aa5b04f/9AMsqgokk-eH8to4lOtx8_rigged_character.glb",
+    "content_type": "model/gltf-binary",
+    "file_name": "rigged_character.glb",
+    "file_size": 531676
+  },
+  "rigged_character_fbx": {
+    "url": "https://v3b.fal.media/files/b/0aa5b061/6SITIqrINTvbwVUIu0oGZ_rigged_character.fbx",
+    "content_type": "application/octet-stream",
+    "file_name": "rigged_character.fbx",
+    "file_size": 629724
+  },
+  "basic_animations": {
+    "walking_glb": {
+      "url": "https://v3b.fal.media/files/b/0aa5b04f/wXKNeTHAlk0A-4xwIhUVl_walking.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "walking.glb",
+      "file_size": 544808
+    },
+    "walking_fbx": {
+      "url": "https://v3b.fal.media/files/b/0aa5b060/W1h2M7EqnrHHBaDHZfYBE_walking.fbx",
+      "content_type": "application/octet-stream",
+      "file_name": "walking.fbx",
+      "file_size": 654124
+    },
+    "walking_armature_glb": {
+      "url": "https://v3b.fal.media/files/b/0aa5b04f/ZfnoprDkk4RFYIxwRmvJX_walking_armature.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "walking_armature.glb",
+      "file_size": 65896
+    },
+    "running_glb": {
+      "url": "https://v3b.fal.media/files/b/0aa5b04f/PNBvfNF1wiSiQuYvogpPE_running.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "running.glb",
+      "file_size": 539836
+    },
+    "running_fbx": {
+      "url": "https://v3b.fal.media/files/b/0aa5b050/NDg3jh_WrltCqSVWk4QbH_running.fbx",
+      "content_type": "application/octet-stream",
+      "file_name": "running.fbx",
+      "file_size": 645740
+    },
+    "running_armature_glb": {
+      "url": "https://v3b.fal.media/files/b/0aa5b04e/frMFLMvnxB5JNW5sB2Kaf_running_armature.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "running_armature.glb",
+      "file_size": 60920
+    }
+  },
+  "animations": [
+    {
+      "action_id": 261,
+      "animation_glb": {
+        "url": "https://v3b.fal.media/files/b/0aa5b064/Tv9TeUuV_m_LGGhZiPdRe_animation.glb",
+        "content_type": "model/gltf-binary",
+        "file_name": "animation.glb",
+        "file_size": 694624
+      },
+      "animation_fbx": {
+        "url": "https://v3b.fal.media/files/b/0aa5b064/q85vSddSdlnv4p0LDJrQ3_animation.fbx",
+        "content_type": "application/octet-stream",
+        "file_name": "animation.fbx",
+        "file_size": 777020
+      }
+    },
+    {
+      "action_id": 276,
+      "animation_glb": {
+        "url": "https://v3b.fal.media/files/b/0aa5b052/ln-miakgSPXZzt_0vSKs-_animation.glb",
+        "content_type": "model/gltf-binary",
+        "file_name": "animation.glb",
+        "file_size": 621584
+      },
+      "animation_fbx": {
+        "url": "https://v3b.fal.media/files/b/0aa5b052/njUwk-2NY_jc49inRFQw1_animation.fbx",
+        "content_type": "application/octet-stream",
+        "file_name": "animation.fbx",
+        "file_size": 746156
+      }
+    }
+  ],
+  "rig_task_id": "019fe836-8756-7fa1-8fd5-d453729dd08c"
+}
