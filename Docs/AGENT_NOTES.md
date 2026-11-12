@@ -17,3 +17,4 @@
 - T05 ✓ 26 materials in Assets/Art/Materials, `MaterialLibraryBuilder.Build()`.
 - T06 ✓ KitModelPostprocessor; axis mapping verified; run menu `Stateless/Kit/Remap Materials` after adding FBX/materials.
 - T02 ✓ additive contracts (ISignalConsumer, PlayerMotor AddExternalAcceleration/SetInputOverride/Teleport, StateChangedDetailed, KickFov). Input override beats InputEnabled. New SignalSource 'latching' defaults false — chamber prefabs set it true.
+- T03 ✓ PlayerBot/TestRooms/PlayerCoreTests 6/6. Run tests: `unity command test run --mode playmode --async-tests` then poll `unity command test status`. Measured speeds after 2 s: Solid ≈ 9.0, Liquid ≈ 13.6 m/s (plan's 9.6/14.4 are asymptotes).

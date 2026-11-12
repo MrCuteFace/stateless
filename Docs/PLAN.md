@@ -59,7 +59,7 @@ Decisions in one screen:
 | Liquid | **0.30 / 0.60** (changed from 0.55 / 1.10, set on the new Player prefab only) | yes | no (cannot climb) | cannot jump |
 | Gas | 0.40 / 0.80 | no (0.80 > 0.70) | yes | rises while Space is held |
 
-Measured-speed warning: `PlayerMotor`'s soft cap is weaker than its acceleration, so held-direction speed settles at the hard cap (1.6 × maxSpeed): **Solid ≈ 9.6 m/s, Liquid ≈ 14.4 m/s**. The web prototype behaves the same way, so this is the validated feel. Do not "fix" it. Liquid coasts about speed ÷ 3.5 ≈ 4 m after input is released.
+Measured-speed warning: `PlayerMotor`'s soft cap is weaker than its acceleration, so held-direction speed settles at the hard cap (1.6 × maxSpeed): **Solid ≈ 9.6 m/s, Liquid ≈ 14.4 m/s asymptotically (measured after 2 s: Solid 8.98, Liquid 13.58 — use ~9.0 and ~13.6 for timing)**. The web prototype behaves the same way, so this is the validated feel. Do not "fix" it. Liquid coasts about speed ÷ 3.5 ≈ 4 m after input is released.
 
 ### 0.5 Hard engine constraints inherited from existing code
 
