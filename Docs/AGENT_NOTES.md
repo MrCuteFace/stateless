@@ -24,3 +24,4 @@
 - T10 ✓ LookDev scene; M1 gate APPROVED by lead (floor lifted to #4C5868/#566377).
 - T11 ✓ 16 puzzle FBX + 2 VFX. FuseBox origin floor/back-centre (box at local z -0.74 in prefab); Fan geometry below origin (place at ceiling); Lamp dome faces +Z.
 - T12 ✓ 18 prop/sign FBX. Wall-mounted pivots: back plate z=0 facing +Z. VERIFY in Unity that sign text isn't mirrored (PLAN 5.4). HazardStripe: place 3 mm above floor.
+- T13 ✓ GATE PASSED (lead): Robot_Base is the player. Visual_Solid_Robot prefab, model scale 1.50 (≈1.65 m), M_Robot uses texture_0.png. CAUTION: MaterialLibraryBuilder.Build() resets M_Robot to white → re-run PlayerBuilder.BuildSolidVisual() after it (or fix the builder). T15b NOT needed.
