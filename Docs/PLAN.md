@@ -149,8 +149,8 @@ Only the Solid form is rigged. Liquid and Gas are a mesh blob plus particles dri
 |---|---|---|---|---|
 | Wall panel | `M_Wall` | `#D9DEE4` | 0 / 0.35 | – |
 | Trim, frames, skirting | `M_Trim` | `#2B3440` | 0.3 / 0.45 | – |
-| Floor tile | `M_Floor` | `#3A4553` | 0.1 / 0.40 | – |
-| Floor tile alternate | `M_FloorAlt` | `#445062` | 0.1 / 0.40 | – |
+| Floor tile | `M_Floor` | `#4C5868` | 0.1 / 0.40 | – |
+| Floor tile alternate | `M_FloorAlt` | `#566377` | 0.1 / 0.40 | – |
 | Bare metal | `M_Metal` | `#8A94A3` | 0.9 / 0.55 | – |
 | Door slab | `M_Door` | `#56616F` | 0.6 / 0.50 | – |
 | Glass | `M_Glass` | `#BFE9F5`, alpha 0.18 | 0 / 0.95 | – (Transparent) |

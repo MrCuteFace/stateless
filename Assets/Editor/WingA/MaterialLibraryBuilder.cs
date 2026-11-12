@@ -47,8 +47,8 @@ namespace Stateless.EditorTools
         {
             Lit("M_Wall",        "#D9DEE4", 0f,   0.35f),
             Lit("M_Trim",        "#2B3440", 0.3f, 0.45f),
-            Lit("M_Floor",       "#3A4553", 0.1f, 0.40f),
-            Lit("M_FloorAlt",    "#445062", 0.1f, 0.40f),
+            Lit("M_Floor",       "#4C5868", 0.1f, 0.40f),
+            Lit("M_FloorAlt",    "#566377", 0.1f, 0.40f),
             Lit("M_Metal",       "#8A94A3", 0.9f, 0.55f),
             Lit("M_Door",        "#56616F", 0.6f, 0.50f),
             new Spec { Name = "M_Glass", Hex = "#BFE9F5", Alpha = 0.18f, Metallic = 0f, Smoothness = 0.95f, Transparent = true },

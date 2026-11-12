@@ -21,3 +21,4 @@
 - T07 ✓ 12 structure FBX. Meshes are deeper than colliders (walls 0.56, door 0.65): size colliders from PLAN tables, not meshes. Floor tiles 1.98 m. Bevel 1 segment.
 - T08 ✓ LightingBuilder (BuildAll/ApplySceneSettings), WingA_PostFX, LightingRig prefab. Scene builders must set camera: post-processing on, AA none, clear #0C1016, and call ApplySceneSettings(). Check M_Void shader (plan: Unlit).
 - T09 ✓ 12 kit prefabs, WingAKit API (Shell returns child 'Shell'; Checkpoint trigger under root; Place searches Prefabs/Kit then Prefabs/Puzzle; ExitDoor/Cable need T20 prefabs).
+- T10 ✓ LookDev scene; M1 gate APPROVED by lead (floor lifted to #4C5868/#566377).
