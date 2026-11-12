@@ -1,3 +1,6 @@
+# VERIFIED (T06): with the FBX export in PLAN 5.1, Blender (x,y,z) arrives in Unity as (-x, z, -y);
+# to_blender((x,y,z)) = (-x,-z,y) therefore round-trips. SM_AxisTest markers matched within 0.001,
+# all transforms rotation identity and scale 1.
 # kit_common.py - shared helpers for Stateless Blender kit build scripts.
 # Build scripts author in UNITY coordinates (X right, Y up, Z depth, metres).
 import bpy, os

@@ -1,0 +1,18 @@
+# Lead notes for implementation agents (read before your ticket)
+
+- You execute exactly ONE ticket from `Docs/PLAN.md`. Read PLAN section 0, your ticket in section 7, and every section your ticket references. Don't do other tickets' work, don't touch files outside your ticket. Don't `git commit` (the lead commits).
+- **Unity lane:** load the `unity:unity-cli` skill first. The Editor is open on this project (PID 39628). Every call: `unity command <group> <name> ... --caller plugin --skill unity-cli --no-banner`, run from `D:\Unity\Unity Code\Stateless`. Run C# with `unity command script eval --code "..."`. After writing C#: `unity command script recompile`, then poll its status.
+- **Throttled Editor:** if `unity status --format json` isn't "ready" (Compiling/Importing dialog), the Editor is unfocused: run PowerShell `(New-Object -ComObject WScript.Shell).AppActivate(39628)` and poll every ~5 s. New files may need `AssetDatabase.Refresh()` via eval.
+- Tests: `unity command test ...` (discover args with `unity command test`). Play mode: `unity command editor.playmode start|stop`.
+- Never hand-edit `.unity` / `.prefab` / `.asset` YAML. Generated content comes from Editor builder scripts in `Assets/Editor/WingA/`.
+- Colour space is **Linear**: compare material colours via `.gamma` (T05).
+- Emissive materials use `globalIlluminationFlags = RealtimeEmissive` (T05); re-check `_EMISSION` if things look unlit.
+- **Blender lane:** Blender MCP tools (`mcp__blender__*`, load via ToolSearch). Scripts live as files in `Tools/BlenderKit/` and are run via `exec(open(path).read())`; use `kit_common.py` (T04). `to_blender((x,y,z)) = (-x,-z,y)`. Don't use the Unity CLI from the Blender lane.
+- Everything on D:. Never write to C: except temp.
+- Final reply: under 300 words: files changed, evidence for each "Done when" check, deviations/problems, and anything the next ticket must know.
+
+## Ticket log (lead-maintained)
+- T01 ✓ asmdefs (Stateless.Runtime, Stateless.EditorTools, Stateless.Tests.PlayMode), layers 6 Player / 7 Environment / 8 Puzzle / 9 Trigger.
+- T04 ✓ kit_common.py, SM_AxisTest.fbx.
+- T05 ✓ 26 materials in Assets/Art/Materials, `MaterialLibraryBuilder.Build()`.
+- T06 ✓ KitModelPostprocessor; axis mapping verified; run menu `Stateless/Kit/Remap Materials` after adding FBX/materials.
