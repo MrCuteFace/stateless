@@ -31,3 +31,8 @@ sysinfo.txt
 .env.*
 **/.env.local
 node_modules/
+
+# Stateless wing-a
+Tools/**/.env.local
+Tools/**/node_modules/
+/Screenshots/

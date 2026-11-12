@@ -3,7 +3,11 @@
     "rootNamespace": "Stateless.EditorTools",
     "references": [
         "glTFast",
-        "glTFast.Export"
+        "glTFast.Export",
+        "Stateless.Runtime",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"
