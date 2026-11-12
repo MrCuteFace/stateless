@@ -20,11 +20,15 @@ namespace Stateless.World
         [Tooltip("All = every source must be active. Any = one is enough.")]
         [SerializeField] private Mode mode = Mode.All;
         [SerializeField] private SlidingDoor door;
+        [Tooltip("Extra things driven by the result. Each element must implement ISignalConsumer.")]
+        [SerializeField] private MonoBehaviour[] consumers;
         [SerializeField] private bool logChanges = true;
 
         private bool _powered;
 
         public bool IsPowered => _powered;
+
+        public event System.Action<bool> PoweredChanged;
 
         private void OnEnable()
         {
@@ -68,6 +72,19 @@ namespace Stateless.World
 
             if (logChanges) Debug.Log($"[Gate] {name} -> {(result ? "POWERED" : "unpowered")}", this);
             if (door != null) door.SetOpen(result);
+            DriveConsumers(result);
+            PoweredChanged?.Invoke(result);
+        }
+
+        private void DriveConsumers(bool result)
+        {
+            if (consumers == null) return;
+            for (int i = 0; i < consumers.Length; i++)
+            {
+                if (consumers[i] == null) continue;
+                if (consumers[i] is ISignalConsumer c) c.SetPowered(result);
+                else Debug.LogWarning($"[Gate] {name}: consumer '{consumers[i].name}' does not implement ISignalConsumer; ignored.", this);
+            }
         }
     }
 }

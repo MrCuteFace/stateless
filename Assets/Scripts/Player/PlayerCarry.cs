@@ -42,6 +42,12 @@ namespace Stateless.Player
         private readonly Collider[] _pickupHits = new Collider[8];
 
         public bool IsHolding => _held != null;
+        public Carryable Held => _held;
+        public bool InputEnabled { get; set; } = true;
+
+        public event System.Action<Carryable> PickedUp;
+        public event System.Action<Carryable> Dropped;
+        public event System.Action<Carryable, DoorSocket> Applied;
 
         private void Awake()
         {
@@ -61,6 +67,7 @@ namespace Stateless.Player
 
         private void Update()
         {
+            if (!InputEnabled) return;
             var kb = Keyboard.current;
             if (kb == null) return;
 
@@ -91,10 +98,10 @@ namespace Stateless.Player
             }
         }
 
-        private void TryPickup()
+        public bool TryPickup()
         {
-            if (_held != null) return;
-            if (_stateMachine.CurrentState != MatterState.Solid) return;
+            if (_held != null) return false;
+            if (_stateMachine.CurrentState != MatterState.Solid) return false;
 
             int count = Physics.OverlapSphereNonAlloc(transform.position, pickupRange, _pickupHits);
             float bestSqrDist = float.MaxValue;
@@ -111,19 +118,26 @@ namespace Stateless.Player
                     target = candidate;
                 }
             }
-            if (target == null) return;
+            if (target == null) return false;
 
             _held = target;
             _held.Rb.isKinematic = true;
             if (_held.Col != null) _held.Col.enabled = false;
+            PickedUp?.Invoke(_held);
+            return true;
         }
 
-        private void TryApply()
+        public bool TryApply()
         {
-            if (_held == null || _currentSocket == null) return;
+            if (_held == null || _currentSocket == null) return false;
 
-            _currentSocket.Insert(_held);
+            var item = _held;
+            var socket = _currentSocket;
+            socket.Insert(item);
+            if (!socket.IsFilled) return false;
             _held = null;
+            Applied?.Invoke(item, socket);
+            return true;
         }
 
         private void HandleStateChanged(MatterState prev, MatterState target)
@@ -131,13 +145,16 @@ namespace Stateless.Player
             if (target == MatterState.Gas) Drop();
         }
 
-        private void Drop()
+        public bool Drop()
         {
-            if (_held == null) return;
+            if (_held == null) return false;
 
+            var item = _held;
             _held.Rb.isKinematic = false;
             if (_held.Col != null) _held.Col.enabled = true;
             _held = null;
+            Dropped?.Invoke(item);
+            return true;
         }
 
         private void OnTriggerEnter(Collider other)

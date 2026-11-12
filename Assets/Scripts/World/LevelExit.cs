@@ -15,13 +15,16 @@ namespace Stateless.World
 
         public bool Escaped { get; private set; }
 
+        public event System.Action Reached;
+
         private void OnTriggerEnter(Collider other)
         {
             if (Escaped) return;
             if (other.GetComponentInParent<PlayerStateMachine>() == null) return;
 
             Escaped = true;
-            Debug.Log("[JunctionRoom] ESCAPED — room solved.", this);
+            Debug.Log("[WingA] ESCAPED", this);
+            Reached?.Invoke();
             if (!logOnly) Time.timeScale = 0f;
         }
     }

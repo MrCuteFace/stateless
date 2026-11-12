@@ -67,6 +67,50 @@ namespace Stateless.Player
 
         public bool IsGrounded { get; private set; }
 
+        private Vector3 _externalAccel;
+        private bool _hasOverride;
+        private Vector2 _overrideDir;
+        private bool _overrideRise;
+        private bool _wasGrounded;
+        private float _prevVy;
+
+        public bool InputEnabled { get; set; } = true;
+        public Vector3 Velocity => _rb != null ? _rb.linearVelocity : Vector3.zero;
+
+        /// <summary>Downward speed (positive) on the tick IsGrounded becomes true.</summary>
+        public event System.Action<float> Landed;
+
+        /// <summary>Accumulates; consumed and cleared once per FixedUpdate. Applies in Gas only.</summary>
+        public void AddExternalAcceleration(Vector3 worldAccel) { _externalAccel += worldAccel; }
+
+        /// <summary>worldDirXZ = (world x, world z). Replaces keyboard move/rise until cleared.</summary>
+        public void SetInputOverride(Vector2 worldDirXZ, bool rise)
+        {
+            _hasOverride = true;
+            _overrideDir = worldDirXZ.sqrMagnitude > 1f ? worldDirXZ.normalized : worldDirXZ;
+            _overrideRise = rise;
+        }
+
+        public void ClearInputOverride()
+        {
+            _hasOverride = false;
+            _overrideDir = Vector2.zero;
+            _overrideRise = false;
+        }
+
+        public void QueueJump() { _jumpQueued = true; }
+
+        public void Teleport(Vector3 worldPosition)
+        {
+            if (_rb == null) _rb = GetComponent<Rigidbody>();
+            _rb.linearVelocity = Vector3.zero;
+            _rb.angularVelocity = Vector3.zero;
+            _rb.position = worldPosition;
+            transform.position = worldPosition;
+            _prevVy = 0f;
+            _wasGrounded = false;
+        }
+
         /// <summary>True while a PushableCrate reported contact within the last physics step. Purely cosmetic — drives SolidVisualController's Pushing animator bool.</summary>
         public bool IsPushing => _pushGraceTimer > 0f;
 
@@ -96,6 +140,20 @@ namespace Stateless.Player
 
         private void Update()
         {
+            if (_hasOverride)
+            {
+                _moveInput = _overrideDir;
+                _risePressed = _overrideRise;
+                return;
+            }
+            if (!InputEnabled)
+            {
+                _moveInput = Vector2.zero;
+                _risePressed = false;
+                _jumpQueued = false;
+                return;
+            }
+
             var kb = Keyboard.current;
             if (kb == null) return;
 
@@ -116,6 +174,8 @@ private void FixedUpdate()
         {
             StateTuning t = _stateMachine.CurrentTuning;
             IsGrounded = CheckGrounded();
+            if (IsGrounded && !_wasGrounded && _prevVy < 0f) Landed?.Invoke(-_prevVy);
+            _wasGrounded = IsGrounded;
 
             if (_jumpLockoutTimer > 0f) _jumpLockoutTimer -= Time.fixedDeltaTime;
             if (_pushGraceTimer > 0f) _pushGraceTimer -= Time.fixedDeltaTime;
@@ -125,6 +185,9 @@ private void FixedUpdate()
                 UpdateGasMovement(t, Time.fixedDeltaTime);
             else
                 UpdateGroundMovement(t, Time.fixedDeltaTime);
+
+            _externalAccel = Vector3.zero;
+            _prevVy = _rb.linearVelocity.y;
         }
 
 private void UpdateGroundMovement(StateTuning t, float dt)
@@ -240,10 +303,14 @@ private void UpdateGroundMovement(StateTuning t, float dt)
             float dragFactor = Mathf.Exp(-t.drag * dt);
             v *= dragFactor;
 
+            bool pushed = _externalAccel != Vector3.zero;
+            if (pushed) v += _externalAccel * dt;
+
             float speed = v.magnitude;
-            if (speed > t.maxSpeed)
+            float cap = pushed ? t.maxSpeed * 2.5f : t.maxSpeed;
+            if (speed > cap)
             {
-                v *= t.maxSpeed / speed;
+                v *= cap / speed;
             }
 
             _rb.linearVelocity = v;

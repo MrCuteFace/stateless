@@ -8,13 +8,15 @@ namespace Stateless.World
     /// Requires a trigger Collider on this GameObject so PlayerCarry can detect
     /// standing inside it.
     /// </summary>
-    public class DoorSocket : MonoBehaviour
+    public class DoorSocket : SignalSource
     {
         [SerializeField] private SlidingDoor door;
         [Tooltip("Local point (relative to this socket) the accepted object snaps to.")]
         [SerializeField] private Vector3 seatOffset = Vector3.zero;
 
         public bool IsFilled { get; private set; }
+
+        public event System.Action Inserted;
 
         /// <summary>Called by PlayerCarry when Q is pressed while holding something inside this trigger.</summary>
         public void Insert(Carryable carryable)
@@ -28,7 +30,9 @@ namespace Stateless.World
             carryable.Rb.isKinematic = true;
             if (carryable.Col != null) carryable.Col.enabled = false;
 
-            door.Open();
+            SetActive(true);
+            if (door != null) door.Open();
+            Inserted?.Invoke();
         }
     }
 }

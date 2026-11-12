@@ -62,6 +62,15 @@ namespace Stateless.Player
         /// <summary>Fired after a switch completes. Used by PlayerCarry to force-drop held objects on entering Gas (GDD 2.4, player.js:173-177).</summary>
         public event System.Action<MatterState, MatterState> StateChanged;
 
+        /// <summary>Fired when a TrySwitch is refused for lack of room.</summary>
+        public event System.Action<MatterState> SwitchRefused;
+
+        /// <summary>Fired on every completed switch: previous, next, forced (hazard).</summary>
+        public event System.Action<MatterState, MatterState, bool> StateChangedDetailed;
+
+        /// <summary>False: keyboard 1/2/3 are ignored. TrySwitch/ForceSwitch still work.</summary>
+        public bool InputEnabled { get; set; } = true;
+
         private void Awake()
         {
             _rb = GetComponent<Rigidbody>();
@@ -71,6 +80,7 @@ namespace Stateless.Player
 
         private void Update()
         {
+            if (!InputEnabled) return;
             var kb = Keyboard.current;
             if (kb == null) return;
 
@@ -93,9 +103,10 @@ namespace Stateless.Player
             if (!FitsAt(target))
             {
                 Debug.Log($"[PlayerStateMachine] Not enough room to shift to {target}.");
+                SwitchRefused?.Invoke(target);
                 return;
             }
-            ApplySwitch(target);
+            ApplySwitch(target, false);
         }
 
         /// <summary>
@@ -109,7 +120,7 @@ namespace Stateless.Player
         public void ForceSwitch(MatterState target)
         {
             if (target == CurrentState) return;
-            ApplySwitch(target);
+            ApplySwitch(target, true);
         }
 
         private bool FitsAt(MatterState target)
@@ -129,7 +140,7 @@ namespace Stateless.Player
             return true;
         }
 
-        private void ApplySwitch(MatterState target)
+        private void ApplySwitch(MatterState target, bool forced)
         {
             var t = TuningFor(target);
             var prev = CurrentState;
@@ -153,6 +164,7 @@ namespace Stateless.Player
             SetVisual(target, active: true);
 
             StateChanged?.Invoke(prev, target);
+            StateChangedDetailed?.Invoke(prev, target, forced);
         }
 
         private void ApplyStateImmediate(MatterState state)

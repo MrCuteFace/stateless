@@ -16,3 +16,4 @@
 - T04 ✓ kit_common.py, SM_AxisTest.fbx.
 - T05 ✓ 26 materials in Assets/Art/Materials, `MaterialLibraryBuilder.Build()`.
 - T06 ✓ KitModelPostprocessor; axis mapping verified; run menu `Stateless/Kit/Remap Materials` after adding FBX/materials.
+- T02 ✓ additive contracts (ISignalConsumer, PlayerMotor AddExternalAcceleration/SetInputOverride/Teleport, StateChangedDetailed, KickFov). Input override beats InputEnabled. New SignalSource 'latching' defaults false — chamber prefabs set it true.

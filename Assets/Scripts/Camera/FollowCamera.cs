@@ -40,6 +40,17 @@ namespace Stateless.Cameras
 
         private Camera _cam;
         private Vector3 _lookTarget;
+        private float _kickDegrees;
+        private float _kickDuration;
+        private float _kickTime;
+
+        /// <summary>Additive FOV offset that eases out to zero over duration.</summary>
+        public void KickFov(float degrees, float duration)
+        {
+            _kickDegrees = degrees;
+            _kickDuration = Mathf.Max(0.01f, duration);
+            _kickTime = 0f;
+        }
 
         private void Awake()
         {
@@ -58,6 +69,18 @@ namespace Stateless.Cameras
             if (target == null) return;
 
             float k = 1f - Mathf.Exp(-damping * Time.deltaTime);
+
+            if (_cam != null && !isometricPreview)
+            {
+                float offset = 0f;
+                if (_kickDuration > 0f && _kickTime < _kickDuration)
+                {
+                    _kickTime += Time.deltaTime;
+                    float u = Mathf.Clamp01(_kickTime / _kickDuration);
+                    offset = _kickDegrees * (1f - u) * (1f - u);
+                }
+                _cam.fieldOfView = fieldOfView + offset;
+            }
 
             if (isometricPreview) UpdateIsometric(k);
             else UpdateFollow(k);

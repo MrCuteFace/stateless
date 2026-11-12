@@ -8,7 +8,7 @@ namespace Stateless.World
     /// ~1.1s, with the collider disabled past 70% progress so the player can pass
     /// through before the slide animation finishes.
     /// </summary>
-    public class SlidingDoor : MonoBehaviour
+    public class SlidingDoor : MonoBehaviour, ISignalConsumer
     {
         [Tooltip("How far the door rises (local Y) when fully open.")]
         [SerializeField] private float slideDistance = 3f;
@@ -36,7 +36,18 @@ namespace Stateless.World
         /// this. Open() stays as-is so DoorSocket's one-way "seated, therefore powered"
         /// call keeps working untouched.
         /// </summary>
-        public void SetOpen(bool open) => _open = open;
+        public void SetOpen(bool open)
+        {
+            if (_open == open) return;
+            _open = open;
+            OpenChanged?.Invoke(open);
+        }
+
+        public void SetPowered(bool powered) => SetOpen(powered);
+
+        public bool IsOpen => _open;
+        public float Progress => _progress;
+        public event System.Action<bool> OpenChanged;
 
         private void Update()
         {
