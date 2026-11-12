@@ -22,3 +22,4 @@
 - T08 ✓ LightingBuilder (BuildAll/ApplySceneSettings), WingA_PostFX, LightingRig prefab. Scene builders must set camera: post-processing on, AA none, clear #0C1016, and call ApplySceneSettings(). Check M_Void shader (plan: Unlit).
 - T09 ✓ 12 kit prefabs, WingAKit API (Shell returns child 'Shell'; Checkpoint trigger under root; Place searches Prefabs/Kit then Prefabs/Puzzle; ExitDoor/Cable need T20 prefabs).
 - T10 ✓ LookDev scene; M1 gate APPROVED by lead (floor lifted to #4C5868/#566377).
+- T11 ✓ 16 puzzle FBX + 2 VFX. FuseBox origin floor/back-centre (box at local z -0.74 in prefab); Fan geometry below origin (place at ceiling); Lamp dome faces +Z.
