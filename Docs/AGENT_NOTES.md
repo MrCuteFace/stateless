@@ -20,3 +20,4 @@
 - T03 ✓ PlayerBot/TestRooms/PlayerCoreTests 6/6. Run tests: `unity command test run --mode playmode --async-tests` then poll `unity command test status`. Measured speeds after 2 s: Solid ≈ 9.0, Liquid ≈ 13.6 m/s (plan's 9.6/14.4 are asymptotes).
 - T07 ✓ 12 structure FBX. Meshes are deeper than colliders (walls 0.56, door 0.65): size colliders from PLAN tables, not meshes. Floor tiles 1.98 m. Bevel 1 segment.
 - T08 ✓ LightingBuilder (BuildAll/ApplySceneSettings), WingA_PostFX, LightingRig prefab. Scene builders must set camera: post-processing on, AA none, clear #0C1016, and call ApplySceneSettings(). Check M_Void shader (plan: Unlit).
+- T09 ✓ 12 kit prefabs, WingAKit API (Shell returns child 'Shell'; Checkpoint trigger under root; Place searches Prefabs/Kit then Prefabs/Puzzle; ExitDoor/Cable need T20 prefabs).
