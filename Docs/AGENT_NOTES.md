@@ -34,3 +34,4 @@
 - T18 ✓ HazardZone/DraftZone/CrateRail/SignalLamp/PlayerTriggerZone, suite 26/26. Zone fields read in Awake → builders set via SerializedObject before save. KNOWN: some tests leak walls into later tests (PlayerPrefabTests?) — next test-writing ticket should add proper TearDown cleanup.
 - T19 ✓ ChamberManager/Checkpoint/PlayerRespawn→manager; TestIsolation assembly action cleans roots per test. Suite 30/30. Chamber builders must set Checkpoint.ChamberIndex; scene builder adds ChamberManager under Systems.
 - T20 ✓ 15 puzzle prefabs (PuzzlePrefabBuilder.BuildAll), FanSpinner, Rail_2m, Cable_1m. CeilingFan at y=4. Trigger defaults listed in T20 report; chamber builders override per PLAN 3. Door head's 3 black dots = unlit lamps → T30 should light them by state.
+- T21 ✓ PuzzleElementTests 7/7, suite 37/37. Spawn prefabs under inactive holder → set fields → activate (Awake/OnEnable readers). Fuse pickup radius 1.8 m. Gas tests need ceiling slab y≈4.
