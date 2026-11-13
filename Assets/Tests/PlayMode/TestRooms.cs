@@ -39,6 +39,30 @@ namespace Stateless.Tests
             return room;
         }
 
+        /// <summary>Same flat floor as CreateFlatRoom, but the Player is the real Assets/Prefabs/Player/Player.prefab (scene root).</summary>
+        public static TestRoom CreateWithPrefabPlayer(float size = 30f)
+        {
+            var room = new TestRoom();
+            room.Root = new GameObject("TestRoom");
+
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.name = "Floor";
+            floor.transform.SetParent(room.Root.transform, false);
+            floor.transform.position = new Vector3(0f, -0.5f, 0f);
+            floor.transform.localScale = new Vector3(size, 1f, size);
+            floor.layer = 7;
+
+#if UNITY_EDITOR
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player/Player.prefab");
+            if (prefab == null) throw new System.InvalidOperationException("Player.prefab missing");
+            room.Player = Object.Instantiate(prefab, new Vector3(0f, 0.05f, 0f), Quaternion.identity);
+            room.Player.name = "Player";
+#endif
+            room.Motor = room.Player.GetComponent<PlayerMotor>();
+            room.StateMachine = room.Player.GetComponent<PlayerStateMachine>();
+            return room;
+        }
+
         public static GameObject CreateSlab(TestRoom room, Vector3 centre, Vector3 size)
         {
             var slab = GameObject.CreatePrimitive(PrimitiveType.Cube);

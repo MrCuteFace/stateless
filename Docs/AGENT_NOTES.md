@@ -30,3 +30,4 @@
 - T15 ✓ T_SoftCircle/Ring/Streak/Spark + M_Particle_* (VfxTextureBuilder.Build()).
 - T16 ✓ Player.prefab (PlayerBuilder.BuildPlayer), LiquidVisual, minimal PlayerRespawn (T19 must route to ChamberManager). Don't add non-puff children under Visual_Gas.
   - LEAD PUNCH LIST: (d) Gas puff spheres show hard edges ("soap bubbles") — soften (fresnel-fade / fewer opaque edges / rely more on mist particles); (e) Solid idle shows odd mid-stride pose ~1 s after spawn — check idle blend.
+- T17 ✓ PlayerPrefabTests 7/7 (suite 17/17). Player y = FEET. Gas through vent: target feet y≈2.8 (opening 2.6–3.8, gas capsule 0.8). Tests with lone slot/vent walls need flanking walls + ceiling.
