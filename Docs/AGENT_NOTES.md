@@ -46,3 +46,4 @@
 - T25 ✓ Chamber 4, suite 49/49. BUGFIX PlayerCarry._pickupHits 8→32 (walls saturated the overlap buffer). ResetCurrentChamber instantiates at scene root → reset tests must destroy it in TearDown. Heater trigger height 0.5.
 - T26 ✓ Chamber 5 Junction, suite 53/53, both solution orders + needs-all-three. Lamps tinted per source. Gas pinned under fan → escape = shift to Solid (no soft-lock).
   - LEAD PUNCH LIST: (f) Switch(Gas) sometimes refused 1–2 frames after Liquid stops near slot (fit check grazes floor) — for real players add input buffering (queue the switch for ~0.25 s and retry) in PlayerStateMachine; (g) camera can't see north halves of C3/C5 from the yard (T34).
+- T27 ✓ Chamber 6 Exit (Chamber6Builder.Build). End-wall WallLights deferred to T33.
