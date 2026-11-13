@@ -307,6 +307,10 @@ namespace Stateless.EditorTools
             var lv = liquid.AddComponent<LiquidVisual>();
             WingAKit.SetRef(lv, "blob", blob.transform);
             SetupDrips(liquid);
+            // Idle blorp bubble (C08): a separate child so LiquidVisual can Emit(1) at the blob's top.
+            var bubbleGo = new GameObject("Bubble");
+            bubbleGo.transform.SetParent(liquid.transform, false);
+            WingAKit.SetRef(lv, "bubble", SetupBubble(bubbleGo));
 
             // Gas
             var gas = new GameObject("Visual_Gas");
@@ -399,6 +403,36 @@ namespace Stateless.EditorTools
             sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 1), new Keyframe(1, 0)));
             rend.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
             rend.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/M_Particle_Soft.mat");
+        }
+
+        static ParticleSystem SetupBubble(GameObject go)
+        {
+            var ps = go.AddComponent<ParticleSystem>();
+            var rend = go.GetComponent<ParticleSystemRenderer>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.duration = 1f; main.loop = false; main.playOnAwake = false;
+            main.startLifetime = 0.5f;               // 0.4 m/s x 0.5 s = 0.2 m rise, then it pops
+            main.startSpeed = 0f;
+            main.startSize = 0.11f;
+            var c = Hex("#D8FBFF"); c.a = 0.9f;
+            main.startColor = c;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 4;
+            var em = ps.emission; em.enabled = false;
+            var sh = ps.shape; sh.enabled = false;
+            // Grows for the first 85 % then bursts outward and vanishes (the pop).
+            var sol = ps.sizeOverLifetime; sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(0.85f, 1f), new Keyframe(0.93f, 1.5f), new Keyframe(1f, 0f)));
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(1f, 0.9f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            // Velocity is set per Emit (rises with a slight deceleration).
+            rend.renderMode = ParticleSystemRenderMode.Billboard;
+            rend.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/M_Particle_Ring.mat");
+            return ps;
         }
 
         static void SetupMist(GameObject go)

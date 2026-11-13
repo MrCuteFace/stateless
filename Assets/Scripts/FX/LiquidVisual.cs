@@ -22,6 +22,12 @@ namespace Stateless.FX
         [SerializeField] private float damping = 9f;
         [Tooltip("Uniform base scale of the blob mesh.")]
         [SerializeField] private float baseScale = 0.95f;
+        [Tooltip("One-particle bubble for the idle blorp (built by PlayerBuilder).")]
+        [SerializeField] private ParticleSystem bubble;
+        [Tooltip("Eye spring (CHARACTER_PLAN 2.3): stiffness / damping, and how much of the body's acceleration the eyes feel.")]
+        [SerializeField] private float eyeSpring = 120f;
+        [SerializeField] private float eyeDamping = 14f;
+        [SerializeField] private float eyeInertia = 0.15f;
 
         private Rigidbody _rb;
         private PlayerMotor _motor;
@@ -31,6 +37,16 @@ namespace Stateless.FX
         private float _yaw;
         private Vector3 _prevVel;
         private float _kick;
+        private Bounds _meshBounds = new Bounds(Vector3.zero, Vector3.one);   // blob mesh bounds in blob-local space (H and R come from these)
+        private float _baseAlpha = 0.82f;
+        private float _morphAlpha = 1f;
+        private float _blorpTimer = 6f;
+        private Vector3 _eyeOff, _eyeVel;          // sprung eye offset (world), relative to the unsprung anchor
+        private bool _eyeLive;
+
+        /// <summary>Raised when the idle blorp fires (PlayerEyes blinks on it).</summary>
+        public event System.Action Blorped;
+        public ParticleSystem Bubble { get { return bubble; } }
 
         // Morph layer (PlayerMorph writes these through ApplyMorph; the spring scale is multiplied by them).
         private Vector3 _morphScale = Vector3.one;
@@ -60,15 +76,21 @@ namespace Stateless.FX
             {
                 _blobBasePos = blob.localPosition;
                 _blobRenderer = blob.GetComponent<Renderer>();
-                if (_blobRenderer != null && _blobRenderer.sharedMaterial != null && _blobRenderer.sharedMaterial.HasProperty(BaseColorId))
-                    _baseColor = _blobRenderer.sharedMaterial.GetColor(BaseColorId);
+                if (_blobRenderer != null && _blobRenderer.sharedMaterial != null)
+                {
+                    var m = _blobRenderer.sharedMaterial;
+                    if (m.HasProperty(BaseColorId)) _baseColor = m.GetColor(BaseColorId);
+                    if (m.HasProperty(AlphaId)) _baseAlpha = m.GetFloat(AlphaId);
+                }
+                var mf = blob.GetComponent<MeshFilter>();
+                if (mf != null && mf.sharedMesh != null) _meshBounds = mf.sharedMesh.bounds;
             }
             _mpb = new MaterialPropertyBlock();
         }
 
         /// <summary>
         /// CHARACTER_PLAN 5.5. Final blob scale = spring scale x p.scale, local y += p.lift, material alpha = base alpha x p.alpha.
-        /// The shader properties _Alpha/_Boil/_Evap/_Tint/_TintAmount are written too (ignored until C08 swaps the shader in).
+        /// _Alpha (material alpha x pose alpha) / _Boil / _Evap / _Tint / _TintAmount drive Stateless/LiquidBlob through a MaterialPropertyBlock.
         /// </summary>
         public void ApplyMorph(in BlobPose p)
         {
@@ -82,10 +104,9 @@ namespace Stateless.FX
             }
             if (_blobRenderer != null)
             {
+                _morphAlpha = p.alpha;
                 _blobRenderer.GetPropertyBlock(_mpb);
-                var c = _baseColor; c.a *= p.alpha;
-                _mpb.SetColor(BaseColorId, c);
-                _mpb.SetFloat(AlphaId, p.alpha);
+                _mpb.SetFloat(AlphaId, _baseAlpha * p.alpha);
                 _mpb.SetFloat(BoilId, p.boil);
                 _mpb.SetFloat(EvapId, p.evap);
                 _mpb.SetColor(TintId, p.tint);
@@ -97,22 +118,49 @@ namespace Stateless.FX
         /// <summary>Adds a velocity to the jelly spring (the splat rebound).</summary>
         public void KickSpring(Vector3 velocity) { _scaleVel += velocity; }
 
-        /// <summary>Eye placement on the blob's upper front (CHARACTER_PLAN 2.3): blob-local (0, 0.86 H, 0.28 R).</summary>
+        /// <summary>
+        /// Eye placement on the blob's upper front (CHARACTER_PLAN 2.3): blob-local (0, 0.86 H, 0.28 R), H = current world height and R = current
+        /// half-length of the blob (mesh bounds x current scale). While the visual runs, the position rides a spring (stiffness 120, damping 14)
+        /// driven by the body's acceleration, so the eyes jiggle and overshoot forward when the blob stops.
+        /// </summary>
         public EyeAnchor GetEyeAnchor()
         {
-            Transform t = blob != null ? blob : transform;
-            Vector3 s = blob != null ? blob.localScale : Vector3.one;
-            float h = s.y * 1.1f, r = s.z * 0.55f;
-            var fwd = Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
-            Vector3 pos = transform.position + Vector3.up * (h * 0.86f + _morphLift) + fwd * (0.28f * r);
-            var normal = (Vector3.up * 0.8f + fwd * 0.6f).normalized;
-            return new EyeAnchor { position = pos, rotation = Quaternion.LookRotation(normal, fwd), spacing = 0.20f, size = 1.25f, rimAlpha = 0.75f, color = Color.white };
+            Init();
+            Vector3 yawFwd = Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
+            Vector3 pos;
+            if (blob != null)
+            {
+                var b = _meshBounds;
+                var local = new Vector3(b.center.x, b.min.y + 0.86f * b.size.y, b.center.z + 0.28f * b.extents.z);
+                pos = blob.TransformPoint(local);
+            }
+            else pos = transform.position + Vector3.up * (0.5f + _morphLift) + yawFwd * 0.1f;
+            if (_eyeLive) pos += _eyeOff;
+            var normal = (Vector3.up * 0.8f + yawFwd * 0.6f).normalized;
+            return new EyeAnchor { position = pos, rotation = Quaternion.LookRotation(normal, yawFwd), spacing = 0.20f, size = 1.25f, rimAlpha = 0.75f, color = Color.white };
+        }
+
+        /// <summary>Idle blorp (CHARACTER_PLAN 2.4): a bubble rises 0.2 m and pops, the spring gets a +0.6 m/s kick on Y, listeners (eyes) blink.</summary>
+        public void Blorp()
+        {
+            Init();
+            _scaleVel.y += 0.6f;
+            if (bubble != null && blob != null)
+            {
+                var b = _meshBounds;
+                Vector3 top = blob.TransformPoint(new Vector3(b.center.x, b.max.y, b.center.z));
+                var ep = new ParticleSystem.EmitParams { position = top, velocity = Vector3.up * 0.4f, applyShapeToPosition = false };
+                bubble.Emit(ep, 1);
+            }
+            var h = Blorped; if (h != null) h();
         }
 
         private void OnEnable()
         {
             _scale = new Vector3(1f, 1f, 1f); _scaleVel = Vector3.zero; _fall = 0f;
             if (blob != null) blob.localScale = Vector3.Scale(Vector3.one * baseScale, _morphScale);
+            _eyeOff = Vector3.zero; _eyeVel = Vector3.zero; _eyeLive = false;
+            _blorpTimer = Random.Range(5f, 8f);
         }
 
         private void Update()
@@ -155,6 +203,21 @@ namespace Stateless.FX
             _scale = Vector3.Max(_scale, Vector3.one * 0.3f);
             blob.localScale = Vector3.Scale(_scale * baseScale, _morphScale);
             blob.localPosition = _blobBasePos + Vector3.up * _morphLift;
+
+            // Eye spring: driven by -acceleration (so a constant speed costs nothing and a stop makes the eyes overshoot forward).
+            Vector3 a = acc; if (a.sqrMagnitude > 90000f) a = a.normalized * 300f;
+            _eyeVel += (-eyeSpring * _eyeOff - eyeDamping * _eyeVel - a * eyeInertia) * dt;
+            _eyeOff += _eyeVel * dt;
+            if (_eyeOff.magnitude > 0.12f) _eyeOff = _eyeOff.normalized * 0.12f;
+            _eyeLive = true;
+
+            // Idle blorp every 5-8 s while resting on the ground.
+            bool idle = speed < 0.5f && !airborne && _morphAlpha > 0.95f && _morphLift < 0.01f;
+            if (idle)
+            {
+                _blorpTimer -= dt;
+                if (_blorpTimer <= 0f) { Blorp(); _blorpTimer = Random.Range(5f, 8f); }
+            }
         }
     }
 }

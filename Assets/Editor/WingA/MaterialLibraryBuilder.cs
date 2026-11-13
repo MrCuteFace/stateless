@@ -93,6 +93,7 @@ namespace Stateless.EditorTools
             {
                 string path = $"{Folder}/{s.Name}.mat";
                 Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (s.Name == "M_PlayerLiquid") { count += BuildLiquidBlob(path) ? 1 : 0; continue; }   // C08: Stateless/LiquidBlob
                 string shaderName = s.Particle ? ParticleShader : s.Unlit ? UnlitShader : LitShader;
                 Shader shader = Shader.Find(shaderName);
                 if (shader == null) throw new System.InvalidOperationException($"Shader not found: {shaderName}");
@@ -158,7 +159,7 @@ namespace Stateless.EditorTools
             {
                 string path = $"{Folder}/{s.Name}.mat";
                 Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-                if (mat == null) continue;
+                if (mat == null || s.Name == "M_PlayerLiquid") continue;
                 bool wantEmission = !s.Unlit && !s.Particle && s.EmissionEnabled;
                 if (wantEmission && !mat.IsKeywordEnabled("_EMISSION")) mat.EnableKeyword("_EMISSION");
                 if (s.Transparent && !mat.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT")) mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
@@ -171,6 +172,31 @@ namespace Stateless.EditorTools
                 AssetDatabase.ImportAsset($"{Folder}/{s.Name}.mat", ImportAssetOptions.ForceUpdate);
             return count;
         }
+
+        // CHARACTER_PLAN 5.6 defaults. Colour properties are stored in the material's own (sRGB) space; Unity converts them for the shader.
+        static bool BuildLiquidBlob(string path)
+        {
+            Shader shader = Shader.Find("Stateless/LiquidBlob");
+            if (shader == null) throw new System.InvalidOperationException("Shader not found: Stateless/LiquidBlob");
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null) { mat = new Material(shader) { name = "M_PlayerLiquid" }; AssetDatabase.CreateAsset(mat, path); }
+            else mat.shader = shader;
+            mat.SetColor("_BaseColor", Hex("#25C8F2"));
+            mat.SetColor("_DeepColor", Hex("#0E6F8F"));
+            mat.SetColor("_RimColor", Hex("#9FE8FF"));
+            mat.SetFloat("_Alpha", 0.82f);
+            mat.SetFloat("_Wobble", 0.025f);
+            mat.SetFloat("_Boil", 0f);
+            mat.SetFloat("_Evap", 0f);
+            mat.SetColor("_Tint", Hex("#B68CFF"));
+            mat.SetFloat("_TintAmount", 0f);
+            mat.SetFloat("_Gloss", 450f);
+            mat.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(mat);
+            return true;
+        }
+
+        static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
 
         static void ApplyTransparent(Material mat)
         {
