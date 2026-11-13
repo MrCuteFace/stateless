@@ -77,6 +77,7 @@ namespace Stateless.EditorTools
             foreach (var c in clips)
             {
                 c.name = "PickUp01";
+                c.firstFrame = 26; c.lastFrame = 72;   // CHARACTER_PLAN 4.2: 1.53 s, played at speed 2.0
                 c.loopTime = false; c.loopPose = false;
                 c.lockRootRotation = true;
                 c.lockRootHeightY = true;
@@ -134,7 +135,7 @@ namespace Stateless.EditorTools
             var jump = sm.AddState("JumpBegin"); jump.motion = Clip(KI + "Movement/Jump/HumanM@Jump01 - Begin.fbx"); jump.speed = 1.5f;
             var fall = sm.AddState("Fall"); fall.motion = Clip(KI + "Movement/Jump/HumanM@Fall01.fbx");
             var land = sm.AddState("Land"); land.motion = Clip(KI + "Movement/Jump/HumanM@Jump01 - Land.fbx"); land.speed = 1.4f;
-            var pick = sm.AddState("PickUp"); pick.motion = Clip(PickUpFbx); pick.speed = 1.6f;
+            var pick = sm.AddState("PickUp"); pick.motion = Clip(PickUpFbx); pick.speed = 2.0f;
 
             var t = T(loco, jump, 0.05f); t.AddCondition(AnimatorConditionMode.If, 0, "Jump");
             t = T(loco, fall, 0.10f); t.AddCondition(AnimatorConditionMode.IfNot, 0, "Grounded"); t.AddCondition(AnimatorConditionMode.Less, -2f, "VerticalSpeed");
@@ -151,7 +152,7 @@ namespace Stateless.EditorTools
             t = sm.AddAnyStateTransition(pick);
             t.hasExitTime = false; t.duration = 0.08f; t.hasFixedDuration = true; t.canTransitionToSelf = false;
             t.AddCondition(AnimatorConditionMode.If, 0, "PickUp");
-            T(pick, loco, 0.12f, true, 0.85f);
+            T(pick, loco, 0.10f, true, 0.90f);
 
             // Layers 1 (Arms) and 2 (Carry): arms-only override layers, weight driven from SolidVisualController.
             var mask = BuildArmsMask();

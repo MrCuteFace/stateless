@@ -84,9 +84,44 @@ namespace Stateless.Player
             var kb = Keyboard.current;
             if (kb == null) return;
 
-            if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) TrySwitch(MatterState.Solid);
-            else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) TrySwitch(MatterState.Liquid);
-            else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) TrySwitch(MatterState.Gas);
+            if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) RequestSwitch(MatterState.Solid);
+            else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) RequestSwitch(MatterState.Liquid);
+            else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) RequestSwitch(MatterState.Gas);
+        }
+
+        /// <summary>How long a keyboard switch that does not fit yet keeps retrying before SwitchRefused fires (CHARACTER_PLAN 4.2 / C04).</summary>
+        public const float SwitchBufferSeconds = 0.25f;
+
+        private bool _hasPending;
+        private MatterState _pending;
+        private float _pendingDeadline;
+
+        /// <summary>
+        /// Buffered switch for real players: switches at once if the target fits, otherwise remembers it and retries every
+        /// FixedUpdate for <see cref="SwitchBufferSeconds"/>. SwitchRefused fires only if the window expires. A newer request
+        /// replaces the pending one. TrySwitch / ForceSwitch stay immediate.
+        /// </summary>
+        public void RequestSwitch(MatterState target)
+        {
+            _hasPending = false;
+            if (target == CurrentState) return;
+            if (FitsAt(target)) { ApplySwitch(target, false); return; }
+            _hasPending = true;
+            _pending = target;
+            _pendingDeadline = Time.time + SwitchBufferSeconds;
+        }
+
+        private void FixedUpdate()
+        {
+            if (!_hasPending) return;
+            if (_pending == CurrentState) { _hasPending = false; return; }
+            if (FitsAt(_pending)) { _hasPending = false; ApplySwitch(_pending, false); }
+            else if (Time.time >= _pendingDeadline)
+            {
+                _hasPending = false;
+                Debug.Log($"[PlayerStateMachine] Not enough room to shift to {_pending}.");
+                SwitchRefused?.Invoke(_pending);
+            }
         }
 
         private StateTuning TuningFor(MatterState state) => state switch
@@ -99,6 +134,7 @@ namespace Stateless.Player
 
         public void TrySwitch(MatterState target)
         {
+            _hasPending = false;
             if (target == CurrentState) return;
             if (!FitsAt(target))
             {
@@ -119,6 +155,7 @@ namespace Stateless.Player
         /// </summary>
         public void ForceSwitch(MatterState target)
         {
+            _hasPending = false;
             if (target == CurrentState) return;
             ApplySwitch(target, true);
         }

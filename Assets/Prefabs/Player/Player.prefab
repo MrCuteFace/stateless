@@ -5357,6 +5357,9 @@ MonoBehaviour:
   solidForwardOffset: 0.45
   solidHeightOffset: 1
   liquidHeightOffset: 0.35
+  pickupHoldTime: 0.22
+  pickupSettleTime: 0.5
+  followRate: 18
 --- !u!114 &7932712723731079519
 MonoBehaviour:
   m_ObjectHideFlags: 0

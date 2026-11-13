@@ -34,8 +34,8 @@ ModelImporter:
       name: PickUp01
       takeName: Armature|Armature|Male_Bend_Over_Pick_Up|baselayer
       internalID: -1855878281882735966
-      firstFrame: 0
-      lastFrame: 216
+      firstFrame: 26
+      lastFrame: 72
       wrapMode: 0
       orientationOffsetY: 0
       level: 0

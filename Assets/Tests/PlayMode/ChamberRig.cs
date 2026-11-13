@@ -290,10 +290,14 @@ namespace Stateless.Tests
         {
             var plate = r.Get<PressurePlate>(4, "Plate_5");
             var b = r.Bot;
-            yield return b.MoveTo(r.W(4, 0f, 0f, -1.0f));
-            yield return b.MoveTo(r.W(4, 4.6f, 0f, -1.0f));
+            // The heavy push (C04) stops the crate just past the plate edge, so it still blocks the middle of the room: go round its
+            // south side (straight down from wherever the player stands, then east along z = -4.7), then push back west from the east face.
+            yield return b.MoveTo(new Vector3(r.Player.transform.position.x, 0f, r.W(4, 0f, 0f, -4.7f).z));
+            yield return b.MoveTo(r.W(4, 4.6f, 0f, -4.7f));
             yield return b.MoveTo(r.W(4, 4.6f, 0f, -3.0f));
-            yield return b.Hold(new Vector2(-1f, 0f), () => !plate.IsActive, 6f);
+            // Push all the way back to the rail start (the next C5CrateOn route assumes the crate is there).
+            var crate = r.Get<CrateRail>(4, "Crate_5").transform;
+            yield return b.Hold(new Vector2(-1f, 0f), () => crate.position.x < r.W(4, -2.4f, 0f, 0f).x, 12f);
             Assert.IsFalse(plate.IsActive, "crate did not leave Plate_5");
         }
 

@@ -86,6 +86,11 @@ MonoBehaviour:
   speedDamp: 0.08
   handSpread: 0.14
   ikBlendRate: 10
+  pickupMaxSpeed: 1.5
+  rightHandStart: 0.1
+  leftHandStart: 0.22
+  reachRamp: 0.12
+  carryLayerRate: 10
   groundSnapReach: 0.45
   groundSnapRate: 30
   groundMask:

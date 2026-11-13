@@ -13,7 +13,7 @@ namespace Stateless.World
     ///
     /// Instead, on contact we detect which face was hit, snap that to the nearest
     /// cardinal axis, cancel any velocity on the other horizontal axis (so raw
-    /// contact response can't leak sideways motion in), and apply a constant force
+    /// contact response can't leak sideways motion in), and drive the crate's speed
     /// purely along the pushed axis. The crate always slides in a straight line
     /// relative to its own side, regardless of the angle the player approached
     /// from. Only Solid can push — checked here directly rather than relying on
@@ -22,11 +22,15 @@ namespace Stateless.World
     [RequireComponent(typeof(Rigidbody))]
     public class PushableCrate : MonoBehaviour
     {
-        [Tooltip("Constant push force applied along the hit face's axis while a Solid player is pressing into it.")]
-        [SerializeField] private float pushForce = 300f;
         [Tooltip("Minimum speed the player must be closing on the face with before a push is applied — avoids phantom pushes from just brushing past.")]
         [SerializeField] private float minApproachSpeed = 0.5f;
 
+        [Tooltip("Heavy-push feel: commanded push speed (m/s). Floor friction costs ~0.2 m/s, so 2.2 gives a real walking pace of ~2.0.")]
+        [SerializeField] private float maxPushSpeed = 2.2f;
+        [Tooltip("Heavy-push feel: the pushing player's acceleration while in contact (m/s^2).")]
+        [SerializeField] private float pushAccel = 6.0f;
+
+        private const float OverCapDecel = 40f;
         private Rigidbody _rb;
 
         private void Awake()
@@ -48,10 +52,18 @@ namespace Stateless.World
             Vector3 pushDir = SnapToCardinal(collision.GetContact(0).normal);
             if (pushDir == Vector3.zero) return;
 
+            var motor = otherRb.GetComponent<PlayerMotor>();
             float approachSpeed = Vector3.Dot(otherRb.linearVelocity, pushDir);
-            if (approachSpeed < minApproachSpeed) return;
+            if (approachSpeed < minApproachSpeed)
+            {
+                // A loaded push crawls: contact resolution can hold the player's own speed under the threshold. An already-running
+                // push therefore continues as long as the player keeps steering into the face.
+                Vector2 mi = motor.MoveInput;
+                bool steering = motor.IsPushing && mi.sqrMagnitude > 0.01f && Vector3.Dot(new Vector3(mi.x, 0f, mi.y).normalized, pushDir) > 0.7f;
+                if (!steering) return;
+            }
 
-            otherRb.GetComponent<PlayerMotor>().NotifyPushing();
+            motor.NotifyPushing(maxPushSpeed, pushAccel);
 
             // Subjugate motion to the hit side: kill any drift on the other
             // horizontal axis so raw contact forces can't sneak diagonal motion
@@ -61,7 +73,13 @@ namespace Stateless.World
             else v.x = 0f;
             _rb.linearVelocity = v;
 
-            _rb.AddForce(pushDir * pushForce, ForceMode.Force);
+            // Heavy push: the crate is driven to the player's commanded push speed (a walking pace ramped at pushAccel), so crate and
+            // player move as one body. (A raw force alone was swallowed by the crate's damping + floor friction: the player crawled at
+            // ~0.4 m/s.) Until the motor has a command (first contact frame) the crate just follows the cap ramp.
+            float cmd = motor.PushCommandSpeed;
+            if (cmd < 0f) cmd = Mathf.Min(maxPushSpeed, Mathf.Max(0f, Vector3.Dot(_rb.linearVelocity, pushDir)) + pushAccel * Time.fixedDeltaTime);
+            float along = Vector3.Dot(_rb.linearVelocity, pushDir);
+            _rb.linearVelocity += pushDir * (Mathf.MoveTowards(along, cmd, OverCapDecel * Time.fixedDeltaTime) - along);
         }
 
         /// <summary>Collapses a contact normal to whichever horizontal world axis it's closest to.</summary>

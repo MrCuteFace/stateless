@@ -64,6 +64,9 @@ namespace Stateless.Player
         private float _jumpLockoutTimer;
         private float _pushGraceTimer;
         private float _slopeSuspendTimer;
+        private float _pushMaxSpeed = float.PositiveInfinity, _pushAccel = float.PositiveInfinity, _pushCmd = -1f;
+        /// <summary>How fast speed above the push cap is shed when a crate is first hit (m/s^2).</summary>
+        private const float PushOverCapDecel = 40f;
 
         public bool IsGrounded { get; private set; }
         public Vector2 MoveInput => _moveInput;
@@ -119,9 +122,21 @@ namespace Stateless.Player
         public event System.Action Jumped;
 
         /// <summary>Called by PushableCrate every physics step it applies a push force against this player.</summary>
-        public void NotifyPushing()
+        /// <summary>Commanded push speed along the input while a heavy push is running (m/s); negative when not pushing. PushableCrate drives the crate to this.</summary>
+        public float PushCommandSpeed => IsPushing ? _pushCmd : -1f;
+
+        public void NotifyPushing() { NotifyPushing(float.PositiveInfinity, float.PositiveInfinity); }
+
+        /// <summary>
+        /// Called by a crate every physics step it is being pushed. While the grace timer runs the motor is "heavy":
+        /// ground speed is capped at <paramref name="maxSpeed"/> and acceleration limited to <paramref name="accel"/>,
+        /// so a push reads as effort and the Walk clip's cadence matches the crate (CHARACTER_PLAN 4.1 / C04).
+        /// </summary>
+        public void NotifyPushing(float maxSpeed, float accel)
         {
             _pushGraceTimer = PushGraceSeconds;
+            _pushMaxSpeed = maxSpeed;
+            _pushAccel = accel;
         }
 
 
@@ -200,7 +215,9 @@ private void UpdateGroundMovement(StateTuning t, float dt)
             Vector2 dir = _moveInput.sqrMagnitude > 0f ? _moveInput.normalized : Vector2.zero;
             bool hasInput = dir != Vector2.zero;
 
+            bool heavyPush = IsPushing && IsGrounded && _stateMachine.CurrentState == MatterState.Solid && _pushMaxSpeed < 1000f;
             float a = IsGrounded ? t.accel : t.airAccel;
+            Vector2 preAccelHorizontal = horizontal;
             horizontal += dir * (a * dt);
 
             // Exponential braking — frame-rate independent, unlike a flat lerp factor.
@@ -235,6 +252,20 @@ private void UpdateGroundMovement(StateTuning t, float dt)
                 float target = Mathf.Lerp(speed, t.maxSpeed, 1f - Mathf.Exp(-softCapLambda * dt));
                 horizontal *= target / speed;
             }
+
+            if (heavyPush && hasInput)
+            {
+                // Heavy push: ground speed along the input follows a commanded ramp (accel _pushAccel, cap _pushMaxSpeed) instead of
+                // the free-run integration, and the crate is driven to the same speed (PushableCrate), so the player and the crate move as
+                // one body at a walking pace. Speed above the cap (the run-up) is shed at PushOverCapDecel.
+                if (_pushCmd < 0f) _pushCmd = Mathf.Max(0f, Vector2.Dot(preAccelHorizontal, dir));
+                _pushCmd = _pushCmd > _pushMaxSpeed
+                    ? Mathf.MoveTowards(_pushCmd, _pushMaxSpeed, PushOverCapDecel * dt)
+                    : Mathf.MoveTowards(_pushCmd, _pushMaxSpeed, _pushAccel * dt);
+                Vector2 perp = horizontal - Vector2.Dot(horizontal, dir) * dir;
+                horizontal = dir * _pushCmd + perp;
+            }
+            else _pushCmd = -1f;
 
             bool jumping = _jumpQueued && IsGrounded && t.jumpVelocity > 0f && _jumpLockoutTimer <= 0f;
             // The suspend timer is what keeps a jump alive. For a few ticks after launch

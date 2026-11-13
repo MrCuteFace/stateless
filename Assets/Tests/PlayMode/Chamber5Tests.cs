@@ -158,10 +158,14 @@ namespace Stateless.Tests
 
         private IEnumerator CrateOff()
         {
-            yield return _bot.MoveTo(W(0f, 0f, -1.0f));
-            yield return _bot.MoveTo(W(4.6f, 0f, -1.0f));
+            // The heavy push (C04) stops the crate just past the plate edge, so it still blocks the middle of the room: go round its
+            // south side (straight down from wherever the player stands, then east along z = -4.7), then push back west from the east face.
+            yield return _bot.MoveTo(new Vector3(_room.Player.transform.position.x, 0f, W(0f, 0f, -4.7f).z));
+            yield return _bot.MoveTo(W(4.6f, 0f, -4.7f));
             yield return _bot.MoveTo(W(4.6f, 0f, -3.0f));
-            yield return _bot.Hold(new Vector2(-1f, 0f), () => !_plate.IsActive, 6f);
+            // Push all the way back to the rail start (the next CrateOn route assumes the crate is there).
+            var crate = _plate.transform.parent.Find("Crate_5");   // not _chamber: a reset replaces the instance
+            yield return _bot.Hold(new Vector2(-1f, 0f), () => crate.position.x < W(-2.4f, 0f, 0f).x, 12f);
             Assert.IsFalse(_plate.IsActive, "crate did not leave the plate");
         }
 

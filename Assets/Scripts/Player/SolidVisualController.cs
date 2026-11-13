@@ -46,6 +46,12 @@ namespace Stateless.Player
         [Tooltip("Lateral offset of each hand from the carried object's position.")]
         [SerializeField] private float handSpread = 0.14f;
         [SerializeField] private float ikBlendRate = 10f;
+        [Header("Pickup / carry (CHARACTER_PLAN 4.2, 4.3)")]
+        [Tooltip("The full-body PickUp state only plays below this horizontal speed (m/s).")]
+        [SerializeField] private float pickupMaxSpeed = 1.5f;
+        [Tooltip("Right hand reaches the object from this time since pickup (weight 0 -> 1 over reachRamp), left hand from leftHandDelay.")]
+        [SerializeField] private float rightHandStart = 0.10f, leftHandStart = 0.22f, reachRamp = 0.12f;
+        [SerializeField] private float carryLayerRate = 10f;
 
         [Tooltip("The motor's ground probe reports grounded up to ~0.3 m above the floor and then creeps down. The visual is dropped to the real floor within this reach so landings never hover.")]
         [SerializeField] private float groundSnapReach = 0.45f;
@@ -57,13 +63,12 @@ namespace Stateless.Player
         private float _visualDrop;
         private bool _fullController; // false for legacy controllers (JunctionRoom) that lack the Wing A parameters
         private PlayerCarry _carry;
-        private float _ikWeight;
+        private float _ikWeightR, _ikWeightL;
         private PushAssist _push;
         private bool _hasPushParams;
         private int _armsLayer = -1, _carryLayer = -1;
         private float _carryLayerWeight;
         private Transform _spine, _chest;
-        private HumanBodyBones _chestId = HumanBodyBones.UpperChest;
 
         private Animator _animator;
         private Rigidbody _rb;
@@ -88,7 +93,7 @@ namespace Stateless.Player
                 _carryLayer = _animator.GetLayerIndex("Carry");
                 _spine = _animator.GetBoneTransform(HumanBodyBones.Spine);
                 _chest = _animator.GetBoneTransform(HumanBodyBones.UpperChest);
-                if (_chest == null) { _chest = _animator.GetBoneTransform(HumanBodyBones.Chest); _chestId = HumanBodyBones.Chest; }
+                if (_chest == null) _chest = _animator.GetBoneTransform(HumanBodyBones.Chest);
                 if (_chest == _spine) _chest = null;
             }
         }
@@ -123,13 +128,24 @@ namespace Stateless.Player
         }
 
         private void HandleLanded(float downSpeed) { if (_fullController) _animator.SetTrigger(LandParam); }
-        private void HandlePickedUp(Carryable c) { if (_fullController) _animator.SetTrigger(PickUpParam); }
+        private void HandlePickedUp(Carryable c)
+        {
+            if (!_fullController) return;
+            // The full-body bend only plays when (nearly) standing; when moving the IK reach alone plays, so the feet never slide.
+            Vector3 v = _rb.linearVelocity;
+            if (new Vector2(v.x, v.z).magnitude < pickupMaxSpeed) _animator.SetTrigger(PickUpParam);
+        }
 
         private void OnAnimatorIK(int layerIndex)
         {
-            if (!_fullController) return;
+            if (!_fullController || _hasPushParams) return;   // Wing A controller: carry hands are solved in LateUpdate (analytic, reaches the floor)
             bool carrying = _carry != null && _carry.IsHolding;
-            _ikWeight = Mathf.MoveTowards(_ikWeight, carrying ? 1f : 0f, ikBlendRate * Time.deltaTime);
+            float since = carrying ? _carry.TimeSincePickup : 0f;
+            float wR = carrying ? Mathf.Clamp01((since - rightHandStart) / reachRamp) : 0f;
+            float wL = carrying ? Mathf.Clamp01((since - leftHandStart) / reachRamp) : 0f;
+            // Releasing: ease out instead of snapping.
+            if (!carrying) { wR = _ikWeightR = Mathf.MoveTowards(_ikWeightR, 0f, ikBlendRate * Time.deltaTime); wL = _ikWeightL = Mathf.MoveTowards(_ikWeightL, 0f, ikBlendRate * Time.deltaTime); }
+            else { _ikWeightR = wR; _ikWeightL = wL; }
             if (carrying)
             {
                 Vector3 p = _carry.Held.transform.position;
@@ -137,8 +153,8 @@ namespace Stateless.Player
                 _animator.SetIKPosition(AvatarIKGoal.LeftHand, p - side);
                 _animator.SetIKPosition(AvatarIKGoal.RightHand, p + side);
             }
-            _animator.SetIKPositionWeight(AvatarIKGoal.LeftHand, _ikWeight);
-            _animator.SetIKPositionWeight(AvatarIKGoal.RightHand, _ikWeight);
+            _animator.SetIKPositionWeight(AvatarIKGoal.LeftHand, wL);
+            _animator.SetIKPositionWeight(AvatarIKGoal.RightHand, wR);
         }
 
         // ---- push: spine lean + analytic two-arm IK, applied after the Animator has posed the skeleton ----
@@ -147,7 +163,11 @@ namespace Stateless.Player
         {
             if (_push == null || !_hasPushParams || _spine == null) return;
             bool carrying = _carry != null && _carry.IsHolding;
-            if (carrying) return;
+            if (carrying || _carryReach > 0.001f)
+            {
+                SolveCarryHands(carrying);
+                return;
+            }
             float lean = _push.Brace * leanBrace + _push.Effort * leanEffort;
             if (lean > 0.01f)
             {
@@ -162,7 +182,30 @@ namespace Stateless.Player
             SolveArm(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, _push.RightHandTarget, 1f, w, handFingerR, handPalmR);
         }
 
+        // Carry: right hand reaches the object from rightHandStart, left from leftHandStart (CHARACTER_PLAN 4.2); both stay on it while carrying.
+        private float _carryReachR, _carryReachL, _carryReach;
+        private void SolveCarryHands(bool carrying)
+        {
+            float since = carrying ? _carry.TimeSincePickup : 0f;
+            float tR = carrying ? Mathf.Clamp01((since - rightHandStart) / reachRamp) : 0f;
+            float tL = carrying ? Mathf.Clamp01((since - leftHandStart) / reachRamp) : 0f;
+            _carryReachR = carrying ? tR : Mathf.MoveTowards(_carryReachR, 0f, ikBlendRate * Time.deltaTime);
+            _carryReachL = carrying ? tL : Mathf.MoveTowards(_carryReachL, 0f, ikBlendRate * Time.deltaTime);
+            _carryReach = Mathf.Max(_carryReachR, _carryReachL);
+            if (_carry == null || _carry.Held == null) return;
+            Vector3 p = _carry.Held.transform.position;
+            Vector3 r = transform.right, f = transform.forward;
+            if (_carryReachL > 0.001f) SolveArm(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, p - r * handSpread, -1f, _carryReachL, handFingerL, handPalmL, f, r, false);
+            if (_carryReachR > 0.001f) SolveArm(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, p + r * handSpread, 1f, _carryReachR, handFingerR, handPalmR, f, r, false);
+        }
+
         private void SolveArm(HumanBodyBones ub, HumanBodyBones lb, HumanBodyBones hb, Vector3 target, float side, float w, Vector3 fingerAxis, Vector3 palmAxis)
+        {
+            SolveArm(ub, lb, hb, target, side, w, fingerAxis, palmAxis, -_push.FaceNormal, _push.FaceRight, true);
+        }
+
+        // n = direction the body faces (into the face for a push), r = the body's right.
+        private void SolveArm(HumanBodyBones ub, HumanBodyBones lb, HumanBodyBones hb, Vector3 target, float side, float w, Vector3 fingerAxis, Vector3 palmAxis, Vector3 facing, Vector3 rightDir, bool orientHand)
         {
             Transform u = _animator.GetBoneTransform(ub), l = _animator.GetBoneTransform(lb), h = _animator.GetBoneTransform(hb);
             if (u == null || l == null || h == null) return;
@@ -172,7 +215,7 @@ namespace Stateless.Player
             float d = Mathf.Clamp(to.magnitude, Mathf.Abs(l1 - l2) + 0.01f, (l1 + l2) * 0.999f);
             Vector3 dir = to.normalized;
             Vector3 T = S + dir * d;
-            Vector3 n = _push.FaceNormal, r = _push.FaceRight;
+            Vector3 n = -facing, r = rightDir;
             Vector3 hint = _spine.position + r * side * elbowSide - Vector3.up * elbowDown + n * elbowBack;
             Vector3 pv = Vector3.ProjectOnPlane(hint - S, dir);
             if (pv.sqrMagnitude < 1e-6f) pv = Vector3.down;
@@ -185,6 +228,7 @@ namespace Stateless.Player
             Quaternion q2 = Quaternion.FromToRotation(H - E, T - E);
             l.rotation = Quaternion.Slerp(Quaternion.identity, q2, w) * l.rotation;
             // Palm flat on the face, fingers up: hand axes (fingerAxis, palmAxis) -> world (up, -n).
+            if (!orientHand) return;
             Quaternion world = Quaternion.LookRotation(Vector3.up, -n);
             Quaternion local = Quaternion.LookRotation(fingerAxis, palmAxis);
             h.rotation = Quaternion.Slerp(h.rotation, world * Quaternion.Inverse(local), w);
@@ -218,7 +262,7 @@ namespace Stateless.Player
                 }
                 _animator.SetFloat(LocoRateParam, locoRate);
                 bool carryingNow = _carry != null && _carry.IsHolding;
-                _carryLayerWeight = Mathf.MoveTowards(_carryLayerWeight, carryingNow ? 1f : 0f, Time.deltaTime / 0.15f);
+                _carryLayerWeight = Mathf.MoveTowards(_carryLayerWeight, carryingNow ? 1f : 0f, Time.deltaTime * carryLayerRate);
                 if (_carryLayer >= 0) _animator.SetLayerWeight(_carryLayer, _carryLayerWeight);
             }
             _animator.SetFloat(SpeedParam, speedTarget, speedDamp, Time.deltaTime);

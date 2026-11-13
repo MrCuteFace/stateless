@@ -64,6 +64,7 @@ namespace Stateless.Tests
             var rh = _anim.GetBoneTransform(HumanBodyBones.RightHand);
             float maxL = 0f, maxR = 0f, speedSum = 0f; int n = 0;
             float t0 = Time.time;
+            float x0 = _crateRb.position.x;
             while (Time.time - t0 < 1.0f)
             {
                 yield return new WaitForEndOfFrame();
@@ -73,6 +74,9 @@ namespace Stateless.Tests
                 speedSum += -_crateRb.linearVelocity.x; n++;
                 yield return null;
             }
+            float steady = (x0 - _crateRb.position.x) / (Time.time - t0);   // displacement speed over the 1 s window
+            Debug.Log("[C04] crate steady push speed (displacement) = " + steady.ToString("F3") + " m/s");
+            Assert.That(steady, Is.InRange(1.7f, 2.3f), "heavy push: crate speed while pushing");
             Debug.Log("[C02] hand error max L=" + maxL.ToString("F3") + " R=" + maxR.ToString("F3") + "  crate steady speed=" + (speedSum / n).ToString("F3") + " m/s  Effort=" + _push.Effort.ToString("F2") + " Reach=" + _push.Reach.ToString("F2"));
             Assert.Less(maxL, 0.06f, "left hand distance to target");
             Assert.Less(maxR, 0.06f, "right hand distance to target");
@@ -107,6 +111,21 @@ namespace Stateless.Tests
             while (Time.time - t0 < 2.2f) { yield return null; max = Mathf.Max(max, _push.Brace); }
             Debug.Log("[C02] walk-past max Brace=" + max.ToString("F3") + " player z=" + _st.Player.transform.position.z);
             Assert.Less(max, 0.1f);
+        }
+
+        [UnityTest, Explicit("Diagnostic")]
+        public IEnumerator Diag_PushTrace()
+        {
+            yield return Setup(1.5f);
+            _st.Motor.SetInputOverride(new Vector2(-1f, 0f), false);
+            var sb = new System.Text.StringBuilder("[C04trace] ");
+            float t0 = Time.time;
+            while (Time.time - t0 < 2.2f)
+            {
+                yield return new WaitForFixedUpdate();
+                sb.AppendFormat("{0:F2}:p{1:F2}/c{2:F2}/{3}  ", Time.time - t0, -_st.Motor.Velocity.x, -_crateRb.linearVelocity.x, _st.Motor.IsPushing ? "P" : "-");
+            }
+            Debug.Log(sb.ToString());
         }
 
         /// <summary>Foot skating: while a foot is low (planted), its world speed along the push axis should be small.</summary>
