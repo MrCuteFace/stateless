@@ -9,11 +9,13 @@ namespace Stateless.EditorTools
 {
     public static class PlayerBuilder
     {
-        public const string RobotFbx = "Assets/Art/Models/Robot/Robot_Base.fbx";
+        public const string RobotFbx = "Assets/Art/Models/Robot/Robot_Rigged.fbx";   // C10: 23-bone re-rig (CHARACTER_PLAN 6.1)
         public const string RobotTex = "Assets/Art/Models/Robot/Textures/texture_0.png";
         public const string RobotMat = "Assets/Art/Materials/M_Robot.mat";
         public const string VisualPrefab = "Assets/Prefabs/Player/Visual_Solid_Robot.prefab";
         const float TargetHeight = 1.65f;
+        public const string RobotNoEyesTex = "Assets/Art/Models/Robot/Textures/texture_0_noeyes.png";
+        public const bool UseNoEyesTexture = true;   // C10 visor decision (see AGENT_NOTES C10)
         public const string ControllerPath = "Assets/Animators/PlayerRobot_Wing.controller";
         const string KI = "Assets/Kevin Iglesias/Human Animations/Animations/Male/";
         const string PickUpFbx = "Assets/Animations/Generated/HumanM@PickUp01.fbx";
@@ -183,14 +185,35 @@ namespace Stateless.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        public const float ModelScale = 1f;   // one uniform constant, corrected from the side screenshot if idle height is off
         public const float WalkScale = 1.4f, RunScale = 1.6f, SprintScale = 1.6f;
+
+        /// <summary>
+        /// C10: import settings of Robot_Rigged.fbx, set only through the ModelImporter API so they are reproducible:
+        /// Humanoid, avatar created from this model, no animation import, no material import.
+        /// </summary>
+        [MenuItem("Stateless/Build/Robot Import Settings")]
+        public static void ConfigureRobotModel()
+        {
+            var imp = (ModelImporter)AssetImporter.GetAtPath(RobotFbx);
+            if (imp == null) throw new System.InvalidOperationException("Missing " + RobotFbx);
+            imp.globalScale = 1f;
+            imp.useFileScale = true;
+            imp.animationType = ModelImporterAnimationType.Human;
+            imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            imp.importAnimation = false;
+            imp.materialImportMode = ModelImporterMaterialImportMode.None;
+            imp.optimizeGameObjects = false;
+            imp.SaveAndReimport();
+        }
 
         [MenuItem("Stateless/Build/Robot Visual")]
         public static void BuildSolidVisual()
         {
             // Material
+            ConfigureRobotModel();
             var mat = AssetDatabase.LoadAssetAtPath<Material>(RobotMat);
-            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(RobotTex);
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(UseNoEyesTexture ? RobotNoEyesTex : RobotTex);
             var morphShader = Shader.Find("Stateless/RobotMorph");   // C07
             if (morphShader == null) throw new System.InvalidOperationException("Shader Stateless/RobotMorph not found");
             if (mat.shader != morphShader) mat.shader = morphShader;
@@ -219,18 +242,9 @@ namespace Stateless.EditorTools
                 r.sharedMaterials = mats;
             }
 
-            var b = RendererBounds(model);
-            float s = TargetHeight / b.size.y;
-            model.transform.localScale = Vector3.one * s;
-            b = RendererBounds(model);
-            // root is at origin; shift so min y = 0 and centre x/z
-            model.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
-            // SkinnedMeshRenderer bounds do not match the animated pose: measured from a side-on screenshot
-            // in play mode (idle), the robot stood 1.82 m tall at the scale above with feet on y=0.
-            // Rescale about the root so the animated idle height is TargetHeight.
-            const float IdleCalibration = TargetHeight / 1.82f;
-            model.transform.localScale *= IdleCalibration;
-            model.transform.localPosition *= IdleCalibration;
+            // C10: Robot_Rigged.fbx is authored at 1.65 m with its soles at z = 0 (CHARACTER_PLAN 6.1): scale 1, origin 0.
+            model.transform.localScale = Vector3.one * ModelScale;
+            model.transform.localPosition = Vector3.zero;
 
             var anim = root.AddComponent<Animator>();
             anim.avatar = avatar;

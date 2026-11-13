@@ -30,8 +30,13 @@ namespace Stateless.Player
 
         [Header("Push (CHARACTER_PLAN 4.1)")]
         [Tooltip("Hand-bone local axis along the fingers / out of the palm (tuned per hand in C02; re-tune after the C10 re-rig).")]
-        [SerializeField] private Vector3 handFingerL = Vector3.right, handPalmL = Vector3.up;
-        [SerializeField] private Vector3 handFingerR = Vector3.right, handPalmR = Vector3.up;
+        [SerializeField] private Vector3 handFingerL = Vector3.up, handPalmL = Vector3.back;
+        [SerializeField] private Vector3 handFingerR = Vector3.up, handPalmR = Vector3.back;   // C10: Robot_Rigged hand bones: +Y along the fingers, -Z out of the palm (T-pose palms down)
+        [Tooltip("Extra euler rotation (degrees) applied to each hand after the palm-flat solve; tuned in C10 for the re-rigged robot.")]
+        [SerializeField] private Vector3 handRotOffsetL = Vector3.zero, handRotOffsetR = Vector3.zero;
+        [Header("Arms (CHARACTER_PLAN 4.4)")]
+        [Tooltip("Both upper arms rotate this many degrees away from the body (about the body's forward axis) after the Animator, so the human arm poses clear the egg torso. Fades out while the arms are solved for push / carry.")]
+        [SerializeField] private float armSpreadDeg = 12f;
         [SerializeField] private float squareYawRate = 14f;
         [SerializeField] private float leanBrace = 6f;
         [SerializeField] private float leanEffort = 8f;
@@ -162,6 +167,7 @@ namespace Stateless.Player
         private void LateUpdate()
         {
             if (_push == null || !_hasPushParams || _spine == null) return;
+            ApplyArmSpread();
             bool carrying = _carry != null && _carry.IsHolding;
             if (carrying || _carryReach > 0.001f)
             {
@@ -180,6 +186,18 @@ namespace Stateless.Player
             if (w < 0.001f) return;
             SolveArm(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, _push.LeftHandTarget, -1f, w, handFingerL, handPalmL);
             SolveArm(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, _push.RightHandTarget, 1f, w, handFingerR, handPalmR);
+        }
+
+        private void ApplyArmSpread()
+        {
+            if (Mathf.Abs(armSpreadDeg) < 0.01f) return;
+            float free = 1f - Mathf.Max(_push.Reach, _push.Brace, _carryReach, _carryLayerWeight);
+            if (free < 0.001f) return;
+            Transform ul = _animator.GetBoneTransform(HumanBodyBones.LeftUpperArm), ur = _animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            Vector3 f = transform.forward;
+            // Positive rotation about forward moves a hanging arm toward +right (the character's right).
+            if (ul != null) ul.rotation = Quaternion.AngleAxis(-armSpreadDeg * free, f) * ul.rotation;
+            if (ur != null) ur.rotation = Quaternion.AngleAxis(armSpreadDeg * free, f) * ur.rotation;
         }
 
         // Carry: right hand reaches the object from rightHandStart, left from leftHandStart (CHARACTER_PLAN 4.2); both stay on it while carrying.
@@ -231,7 +249,8 @@ namespace Stateless.Player
             if (!orientHand) return;
             Quaternion world = Quaternion.LookRotation(Vector3.up, -n);
             Quaternion local = Quaternion.LookRotation(fingerAxis, palmAxis);
-            h.rotation = Quaternion.Slerp(h.rotation, world * Quaternion.Inverse(local), w);
+            Quaternion off = Quaternion.Euler(side < 0f ? handRotOffsetL : handRotOffsetR);
+            h.rotation = Quaternion.Slerp(h.rotation, world * off * Quaternion.Inverse(local), w);
         }
 
         private void HandleJumped()

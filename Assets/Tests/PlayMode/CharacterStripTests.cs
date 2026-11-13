@@ -105,5 +105,20 @@ namespace Stateless.Tests
         // ---- the two remaining standard methods (smoke only; output goes to C01_extra so C01/ holds exactly the 18 required strips) ----
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01x_PushRelease() { yield return FrameStrip.PushReleaseStrip("C01_extra"); CheckStrip(8, 4, 480, 360); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01x_Interrupt() { yield return FrameStrip.InterruptStrip("C01_extra", MatterState.Solid, MatterState.Liquid, MatterState.Gas, 100); CheckStrip(12, 6, 480, 360); }
+
+        // ---- C10: re-rigged robot ----
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_Idle_Solid() { yield return FrameStrip.IdleStrip("C10", MatterState.Solid); CheckStrip(6, 3, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_Run() { yield return FrameStrip.RunStrip("C10"); CheckStrip(8, 4, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_ShoulderRun() { yield return FrameStrip.ShoulderCloseup("C10"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_ShoulderPush() { yield return FrameStrip.ShoulderPush("C10"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_Push() { yield return FrameStrip.PushStrip("C10"); CheckStrip(12, 6, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_PushHands() { yield return FrameStrip.PushHandsStrip("C10"); CheckStrip(4, 2, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_PushHandsTop() { yield return FrameStrip.PushHandsTopStrip("C10"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_PushLoop() { yield return FrameStrip.PushLoopStrip("C10"); CheckStrip(8, 4, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_Pickup() { yield return FrameStrip.PickupStrip("C10"); CheckStrip(10, 5, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_Morph_SolidToLiquid() { yield return Morph(MatterState.Solid, MatterState.Liquid, "C10"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_Morph_SolidToGas() { yield return Morph(MatterState.Solid, MatterState.Gas, "C10"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_Morph_LiquidToSolid() { yield return Morph(MatterState.Liquid, MatterState.Solid, "C10"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_Morph_GasToSolid() { yield return Morph(MatterState.Gas, MatterState.Solid, "C10"); }
     }
 }

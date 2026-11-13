@@ -415,6 +415,32 @@ namespace Stateless.Tests
             finally { Time.captureDeltaTime = 0f; st.Motor.ClearInputOverride(); if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
         }
 
+        /// <summary>C10: top-down close view of the hands on the crate face (palm flatness check), 2 cells.</summary>
+        public static IEnumerator PushHandsTopStrip(string ticket)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null;
+            try
+            {
+                yield return PushSetup(st);
+                cam = SideCam(st.Player.transform, new Vector3(0f, 0f, -1f), 3f, 2f, 14f);
+                var follow = cam.GetComponent<FrameStripFollow>();
+                var anim = st.Player.GetComponentInChildren<Animator>();
+                follow.Follow = () =>
+                {
+                    var h = anim.GetBoneTransform(HumanBodyBones.LeftHand);
+                    Vector3 c = h.position;
+                    cam.transform.position = c + new Vector3(0.9f, 0.9f, 0.0f);
+                    cam.transform.rotation = Quaternion.LookRotation(c - cam.transform.position, Vector3.right);
+                };
+                st.Motor.SetInputOverride(new Vector2(-1f, 0f), false);
+                yield return Capture(ticket, "PushHandsTop", cam, 2, 20, 480, 360, 2, null, null, 75);
+            }
+            finally { Time.captureDeltaTime = 0f; st.Motor.ClearInputOverride(); if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
+        }
+
         /// <summary>8 cells, 6 frames apart, starting 1 s into the push: cadence.</summary>
         public static IEnumerator PushLoopStrip(string ticket)
         {
@@ -459,6 +485,60 @@ namespace Stateless.Tests
                 if (cam != null) UnityEngine.Object.Destroy(cam.gameObject);
                 if (fuse != null) UnityEngine.Object.Destroy(fuse);
             }
+        }
+
+        /// <summary>C10: 8 cells, 4 frames apart, side camera, robot running toward screen right (-X) at full speed.</summary>
+        public static IEnumerator RunStrip(string ticket, string name = "Run")
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null;
+            try
+            {
+                st.Motor.Teleport(new Vector3(5.6f, 0.1f, -2f));
+                yield return Frames(60);
+                cam = SideCam(st.Player.transform, new Vector3(0f, 0f, -1f), 4.5f, 1.0f, 30f);
+                st.Motor.SetInputOverride(new Vector2(-1f, 0f), false);
+                yield return Capture(ticket, name, cam, 8, 4, 480, 360, 4, null, null, 40);
+                Debug.Log("[C10] run speed at end = " + st.Motor.Velocity.magnitude.ToString("F2") + " x=" + st.Player.transform.position.x.ToString("F2"));
+            }
+            finally { Time.captureDeltaTime = 0f; st.Motor.ClearInputOverride(); if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
+        }
+
+        /// <summary>C10: shoulder / armpit close-up mid-run (side view, tight zoom on the upper body).</summary>
+        public static IEnumerator ShoulderCloseup(string ticket)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null;
+            try
+            {
+                st.Motor.Teleport(new Vector3(5.6f, 0.1f, -2f));
+                yield return Frames(60);
+                cam = SideCam(st.Player.transform, new Vector3(0f, 0f, -1f), 3.0f, 1.25f, 20f);
+                st.Motor.SetInputOverride(new Vector2(-1f, 0f), false);
+                yield return Capture(ticket, "ShoulderRun", cam, 4, 5, 480, 480, 4, null, null, 50);
+            }
+            finally { Time.captureDeltaTime = 0f; st.Motor.ClearInputOverride(); if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
+        }
+
+        /// <summary>C10: shoulders at push (side, tight), 4 cells.</summary>
+        public static IEnumerator ShoulderPush(string ticket)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null;
+            try
+            {
+                yield return PushSetup(st);
+                cam = SideCam(st.Player.transform, new Vector3(0f, 0f, -1f), 3.0f, 1.25f, 20f);
+                st.Motor.SetInputOverride(new Vector2(-1f, 0f), false);
+                yield return Capture(ticket, "ShoulderPush", cam, 4, 12, 480, 480, 4, null, null, 75);
+            }
+            finally { Time.captureDeltaTime = 0f; st.Motor.ClearInputOverride(); if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
         }
 
         /// <summary>6 cells, 30 frames (0.5 s) apart, starting 1.5 s after spawn / switch: idle, blink.</summary>

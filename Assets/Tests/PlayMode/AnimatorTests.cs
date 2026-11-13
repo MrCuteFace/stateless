@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using Stateless.Player;
 using Stateless.World;
@@ -221,6 +222,49 @@ namespace Stateless.Tests
                 ctrl.enabled = true;
             }
             Debug.Log(sb2.ToString());
+        }
+
+        /// <summary>C10: Robot_Rigged.fbx imports as a valid Humanoid and every required bone maps to the expected transform.</summary>
+        [Test]
+        public void RobotAvatar_IsValidHumanAndBonesMapped()
+        {
+            const string fbx = "Assets/Art/Models/Robot/Robot_Rigged.fbx";
+            var imp = (ModelImporter)AssetImporter.GetAtPath(fbx);
+            Assert.AreEqual(ModelImporterAnimationType.Human, imp.animationType, "rig type");
+            Assert.AreEqual(ModelImporterAvatarSetup.CreateFromThisModel, imp.avatarSetup, "avatar source");
+            Assert.IsFalse(imp.importAnimation, "animation import");
+            Assert.AreEqual(ModelImporterMaterialImportMode.None, imp.materialImportMode, "material import");
+            Avatar avatar = null;
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(fbx)) if (o is Avatar a) avatar = a;
+            Assert.IsNotNull(avatar, "avatar sub-asset");
+            Assert.IsTrue(avatar.isValid, "avatar.isValid");
+            Assert.IsTrue(avatar.isHuman, "avatar.isHuman");
+
+            Assert.AreSame(avatar, AssetDatabase.LoadAssetAtPath<GameObject>(VisualPath).GetComponent<Animator>().avatar, "visual prefab uses the Robot_Rigged avatar");
+            var go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(fbx));   // bare model: no player scripts
+            try
+            {
+                var anim = go.GetComponent<Animator>() ?? go.AddComponent<Animator>();
+                anim.avatar = avatar;
+                var expect = new (HumanBodyBones bone, string name)[]
+                {
+                    (HumanBodyBones.Hips, "Hips"), (HumanBodyBones.Spine, "Spine"), (HumanBodyBones.Chest, "Chest"),
+                    (HumanBodyBones.Neck, "Neck"), (HumanBodyBones.Head, "Head"),
+                    (HumanBodyBones.LeftUpperArm, "LeftArm"), (HumanBodyBones.LeftLowerArm, "LeftForeArm"), (HumanBodyBones.LeftHand, "LeftHand"),
+                    (HumanBodyBones.RightUpperArm, "RightArm"), (HumanBodyBones.RightLowerArm, "RightForeArm"), (HumanBodyBones.RightHand, "RightHand"),
+                    (HumanBodyBones.LeftUpperLeg, "LeftUpLeg"), (HumanBodyBones.LeftLowerLeg, "LeftLeg"), (HumanBodyBones.LeftFoot, "LeftFoot"),
+                    (HumanBodyBones.RightUpperLeg, "RightUpLeg"), (HumanBodyBones.RightLowerLeg, "RightLeg"), (HumanBodyBones.RightFoot, "RightFoot"),
+                };
+                foreach (var e in expect)
+                {
+                    var t = anim.GetBoneTransform(e.bone);
+                    Assert.IsNotNull(t, e.bone + " unmapped");
+                    Assert.AreEqual(e.name, t.name, e.bone + " mapped to the wrong bone");
+                }
+                Assert.IsNotNull(go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "EyeL"), "EyeL bone");
+                Assert.IsNotNull(go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "EyeR"), "EyeR bone");
+            }
+            finally { Object.DestroyImmediate(go); }
         }
     }
 }
