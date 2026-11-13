@@ -193,5 +193,18 @@ namespace Stateless.Tests
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_MorphGameplay_LiquidToGas() { yield return MorphGameplay(MatterState.Liquid, MatterState.Gas, "C16"); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_MorphGameplay_GasToLiquid() { yield return MorphGameplay(MatterState.Gas, MatterState.Liquid, "C16"); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_Interrupt_LGL_150() { yield return FrameStrip.InterruptStrip("C16", MatterState.Liquid, MatterState.Gas, MatterState.Liquid, 150); CheckStrip(12, 6, 480, 360); }
+
+        // ---- C17: death, reform, ground shadow ----
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C17_Death_Solid() { yield return FrameStrip.DeathStrip("C17", MatterState.Solid); CheckStrip(10, 5, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C17_Death_Liquid() { yield return FrameStrip.DeathStrip("C17", MatterState.Liquid); CheckStrip(10, 5, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C17_Death_Gas() { yield return FrameStrip.DeathStrip("C17", MatterState.Gas); CheckStrip(10, 5, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C17_Reform_Solid() { yield return FrameStrip.ReformStrip("C17"); CheckStrip(10, 5, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C17_Shadow_Solid() { yield return FrameStrip.ShadowStill("C17", "Shadow_Solid", MatterState.Solid, new Vector3(0f, 0.1f, -2f)); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C17_Shadow_Liquid() { yield return FrameStrip.ShadowStill("C17", "Shadow_Liquid", MatterState.Liquid, new Vector3(0f, 0.1f, -2f)); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C17_Shadow_Gas() { yield return FrameStrip.ShadowStill("C17", "Shadow_Gas", MatterState.Gas, new Vector3(0f, 0.1f, -2f)); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C17_Shadow_GasHigh() { yield return FrameStrip.ShadowStill("C17", "Shadow_GasHigh_2p8m", MatterState.Gas, new Vector3(0f, 0.1f, -2f), true, 400, 520, 1.4f); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C17_Shadow_SolidOnPlate() { yield return FrameStrip.ShadowStill("C17", "Shadow_SolidOnPlate", MatterState.Solid, new Vector3(-4.2f, 0.1f, -4f)); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C17_Shadow_LiquidOnPlate() { yield return FrameStrip.ShadowStill("C17", "Shadow_LiquidOnPlate", MatterState.Liquid, new Vector3(-4.2f, 0.1f, -4f)); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C17_Shadow_SolidByCrate() { yield return FrameStrip.ShadowStill("C17", "Shadow_SolidByCrate", MatterState.Solid, new Vector3(1.3f, 0.1f, -4f), false, 400, 360); }
     }
 }

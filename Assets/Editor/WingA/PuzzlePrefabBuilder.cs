@@ -176,6 +176,12 @@ namespace Stateless.EditorTools
             Box(root, new Vector3(0, 0.5f, 0), new Vector3(2.4f, 1f, 2.4f), true);
             Mesh(root.transform, "Base", "SM_Plate", "Base", L("Puzzle"));
             var pad = Mesh(root.transform, "Pad", "SM_Plate", "Pad", L("Puzzle"));
+            // C17: the pad is a mesh with no solid collider; a thin trigger on its top (child of the pad, so it sinks with it) lets the player's ground shadow land on it.
+            var padBounds = pad.GetComponent<MeshFilter>().sharedMesh.bounds;
+            var surf = new GameObject("ShadowSurface") { layer = L("Puzzle") };
+            surf.transform.SetParent(pad.transform, false);
+            Box(surf, new Vector3(padBounds.center.x, padBounds.max.y - 0.005f, padBounds.center.z), new Vector3(padBounds.size.x, 0.01f, padBounds.size.z), true);
+            surf.AddComponent<Stateless.FX.ShadowSurface>();
             var light = AddLight(root.transform, "#FF9B2F", 2f, 4f, new Vector3(0, 0.6f, 0));
             var plate = root.AddComponent<PressurePlate>();
             WingAKit.SetRef(plate, "pad", pad.transform);

@@ -123,6 +123,11 @@ namespace Stateless.World
             }
             ChamberReset?.Invoke(CurrentIndex);
             RespawnPlayer();
+            if (p != null)
+            {
+                var pr = p.GetComponent<PlayerRespawn>();
+                if (pr != null) pr.NotifyReset();   // C17: the reset plays the Reform visual at the spawn
+            }
         }
     }
 }

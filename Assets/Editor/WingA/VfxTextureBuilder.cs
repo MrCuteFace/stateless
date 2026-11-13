@@ -26,6 +26,7 @@ namespace Stateless.EditorTools
             WritePng("T_Ring", Ring);
             WritePng("T_Streak", Streak);
             WritePng("T_Spark", Spark);
+            WriteShadowDisc();
             WriteCloudPuff();
             AssetDatabase.Refresh();
 
@@ -52,7 +53,7 @@ namespace Stateless.EditorTools
         // ---- Textures -------------------------------------------------------------------
 
         // Normalised coordinates: u, v in [-1, 1], r = distance from centre (1 at the edge midpoint).
-        static void WritePng(string name, System.Func<float, float, float, float> alphaFn)
+        internal static void WritePng(string name, System.Func<float, float, float, float> alphaFn)
         {
             var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
             float half = Size * 0.5f;
@@ -87,6 +88,12 @@ namespace Stateless.EditorTools
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.maxTextureSize = Size;
             importer.SaveAndReimport();
+        }
+
+        /// <summary>C17: T_ShadowDisc, the contact-shadow mask: full alpha out to r = 0.55, smoothstep to 0 at r = 1. (T_SoftCircle is a gaussian: at 0.45 alpha the part outside the robot's feet was invisible.)</summary>
+        internal static void WriteShadowDisc()
+        {
+            WritePng("T_ShadowDisc", (u, v, r) => { float t = Mathf.Clamp01((r - 0.55f) / 0.45f); return 1f - t * t * (3f - 2f * t); });
         }
 
         // ---- C13: T_CloudPuff ------------------------------------------------------------

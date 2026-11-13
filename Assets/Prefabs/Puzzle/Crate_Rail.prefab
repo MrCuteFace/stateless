@@ -98,8 +98,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb7033bfeb211f44998770dd3d20dbc3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  pushForce: 300
   minApproachSpeed: 0.5
+  maxPushSpeed: 2.2
+  pushAccel: 6
 --- !u!114 &7968954109685648470
 MonoBehaviour:
   m_ObjectHideFlags: 0

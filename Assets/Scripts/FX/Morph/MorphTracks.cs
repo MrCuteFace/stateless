@@ -323,7 +323,7 @@ namespace Stateless.FX
                 bAlpha = new Ch(k(0, 1), k(220, 1), k(250, 0)),
                 cRadius = new Ch(k(0, 1), k(220, 1.8f)), cDensity = new Ch(k(0, 1), k(220, 0)),
                 eOpen = new Ch(k(0, 1), k(40, 1.3f), k(220, 0)),
-                eGlow = new Ch(k(0, 1), k(60, 1), k(100, 0.2f), k(140, 1), k(180, 0.2f), k(220, 0)),
+                eGlow = new Ch(k(0, 1), k(60, 1), k(100, 0.55f), k(140, 1), k(180, 0.4f), k(220, 0)),   // C17: flicker lows 0.2 -> 0.55 / 0.4 (spec 0.2): _Glow stays above 0.5 until the dissolve is complete (220 ms)
                 events = new MorphEvent[0],
             };
 
@@ -333,7 +333,7 @@ namespace Stateless.FX
                 from = MatterState.Solid, to = MatterState.Solid,
                 rDissolve = new Ch(k(0, 1), k(70, 1), k(300, 0)), rAxis = -1f,
                 rTintA = new Ch(k(0, 0.6f), k(300, 0)), rTint = Frost, rEdge = Frost, rEdgeMul = 4f, rEdgeW = new Ch(k(0, 0.10f)),
-                rScale = new V3(s3(0, 0.90f, 1.10f, 0.90f), s3(300, 1.05f, 0.96f, 1.05f), u3(350, 1)),
+                rScale = new V3(u3(0, 1), u3(70, 1), s3(140, 0.90f, 1.10f, 0.90f), s3(300, 1.05f, 0.96f, 1.05f), u3(350, 1)),   // C17: scale 1 for the first 70 ms (spec: 0.90/1.10 from t = 0; now 1 until 70 ms, then eases to the 0.90/1.10 pose at 140 ms): the eyes follow the displaced head
                 bAlpha = new Ch(k(0, 0), k(70, 0), k(300, 1)), bScale = new V3(u3(0, 1)),
                 cDensity = new Ch(k(0, 0), k(70, 0), k(300, 1)), cRadius = new Ch(k(0, 1)), cCore = new Ch(k(0, 1)),
                 eGlow = new Ch(k(0, 0), k(90, 1)), eOpen = new Ch(k(0, 0), k(90, 1.2f), k(350, 1)),

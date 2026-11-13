@@ -450,6 +450,7 @@ namespace Stateless.EditorTools
             var fx = new GameObject("FX");
             fx.transform.SetParent(root.transform, false);
             SetupTransitionFx(root, fx);
+            BuildGroundShadow(fx);   // C17: FX/Shadow contact-shadow quad
 
             // Morph framework (C05): PlayerMorph owns the visual roots; the form visuals take poses from it.
             var robotForm = solid.AddComponent<RobotFormVisual>();
@@ -469,6 +470,53 @@ namespace Stateless.EditorTools
             PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             Object.DestroyImmediate(root);
             AssetDatabase.SaveAssets();
+        }
+
+        public const string ShadowMatPath = "Assets/Art/Materials/M_PlayerShadow.mat";
+
+        /// <summary>C17: M_PlayerShadow = URP Particles/Unlit, T_SoftCircle, black, alpha-blended, no ZWrite, double sided.</summary>
+        public static Material BuildShadowMaterial()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader == null) throw new System.InvalidOperationException("Shader not found: Universal Render Pipeline/Particles/Unlit");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(ShadowMatPath);
+            if (mat == null) { mat = new Material(shader) { name = "M_PlayerShadow" }; AssetDatabase.CreateAsset(mat, ShadowMatPath); }
+            else mat.shader = shader;
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/T_ShadowDisc.png") == null) VfxTextureBuilder.WriteShadowDisc();
+            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/T_ShadowDisc.png"));   // C17 deviation: plan says T_SoftCircle (too faint, see AGENT_NOTES)
+            mat.SetColor("_BaseColor", new Color(0f, 0f, 0f, PlayerGroundShadow.BaseAlpha));
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", new Color(0f, 0f, 0f, PlayerGroundShadow.BaseAlpha));
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 0f);
+            mat.SetFloat("_ZWrite", 0f);
+            mat.SetFloat("_Cull", 0f);
+            mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            mat.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssets();
+            return mat;
+        }
+
+        /// <summary>C17: child FX/Shadow, a unit quad with PlayerGroundShadow (sortingOrder -5: drawn before every other transparent player effect).</summary>
+        static void BuildGroundShadow(GameObject fx)
+        {
+            var go = new GameObject("Shadow");
+            go.transform.SetParent(fx.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = BuildShadowMaterial();
+            mr.sortingOrder = -5;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            var comp = go.AddComponent<PlayerGroundShadow>();
+            WingAKit.SetRef(comp, "quad", mr);
         }
 
         public const string EyesMatPath = "Assets/Art/Materials/M_PlayerEyes.mat";

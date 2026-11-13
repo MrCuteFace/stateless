@@ -780,5 +780,66 @@ namespace Stateless.Tests
             }
             finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
         }
+
+        // ------------------------------------------------------------------ C17: death, reform, ground shadow
+
+        /// <summary>C17: 10 cells, 2 frames apart, three-quarter: Kill at cell 0 (t = -17 .. 283 ms; the Death track is 250 ms).</summary>
+        public static IEnumerator DeathStrip(string ticket, MatterState state)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null;
+            try
+            {
+                yield return Place(st, state, new Vector3(0f, 0.1f, -2f));
+                cam = ThreeQuarterCam(st.Player.transform);
+                var respawn = st.Player.GetComponent<PlayerRespawn>();
+                yield return Capture(ticket, "Death_" + StateName(state), cam, 10, 2, 480, 360, 5, null, i => { if (i == 0) respawn.Kill("STRIP"); });
+            }
+            finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
+        }
+
+        /// <summary>C17: 10 cells, 2 frames apart, three-quarter, starting in the frame after Respawned (Reform t ~ 17 .. 317 ms of 350).</summary>
+        public static IEnumerator ReformStrip(string ticket, MatterState state = MatterState.Solid)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null;
+            try
+            {
+                yield return Place(st, state, new Vector3(0f, 0.1f, -2f));
+                cam = ThreeQuarterCam(st.Player.transform);
+                var respawn = st.Player.GetComponent<PlayerRespawn>();
+                respawn.Kill("STRIP");
+                int guard = 0;
+                while (respawn.IsDying && guard++ < 200) yield return null;   // respawn delay 0.8 s of game time; Reform starts in this frame
+                yield return Capture(ticket, "Reform_" + StateName(state), cam, 10, 2, 480, 360, 5);
+            }
+            finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
+        }
+
+        /// <summary>
+        /// C17: one gameplay-camera still (1920 x 1080 render, window around the player) of <paramref name="state"/> standing at chamber-local <paramref name="pos"/>.
+        /// <paramref name="windowW"/> x <paramref name="windowH"/> is centred on a point <paramref name="anchorY"/> m above the floor under the player.
+        /// </summary>
+        public static IEnumerator ShadowStill(string ticket, string name, MatterState state, Vector3 pos, bool hover = false, int windowW = 320, int windowH = 320, float anchorY = 0.8f)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s, true);   // south wall hidden: the stage camera sits outside it (the in-game FollowCamera fades it)
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null; GameObject anchor = null;
+            try
+            {
+                yield return Place(st, state, pos);
+                if (hover) { st.Motor.Teleport(new Vector3(pos.x, 2.8f, pos.z)); yield return Frames(2); }
+                cam = GameplayCam(st.Player.transform);
+                anchor = new GameObject("StripCropAnchor");
+                anchor.transform.position = new Vector3(st.Player.transform.position.x, anchorY, st.Player.transform.position.z);
+                yield return Capture(ticket, name, cam, 1, 1, windowW, windowH, 1, anchor.transform);
+            }
+            finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); if (anchor != null) UnityEngine.Object.Destroy(anchor); }
+        }
     }
 }

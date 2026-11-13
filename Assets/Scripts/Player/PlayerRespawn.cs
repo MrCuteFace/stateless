@@ -39,6 +39,16 @@ namespace Stateless.Player
             StartCoroutine(RespawnRoutine());
         }
 
+        /// <summary>
+        /// C17: the R chamber reset puts the player back at the spawn without a death: raise Respawned so the visuals play Reform there.
+        /// Ignored while dying (the respawn routine raises Respawned itself). No gameplay timing involved.
+        /// </summary>
+        public void NotifyReset()
+        {
+            if (IsDying) return;
+            Respawned?.Invoke();
+        }
+
         private IEnumerator RespawnRoutine()
         {
             yield return new WaitForSeconds(respawnDelay);
