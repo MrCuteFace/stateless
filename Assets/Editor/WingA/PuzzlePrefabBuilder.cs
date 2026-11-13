@@ -294,7 +294,10 @@ namespace Stateless.EditorTools
             Feedback(root, PuzzleFeedback.Kind.Fan, new[] { streaks, floorDust }, null, null, housing.GetComponent<Renderer>(), "M_AccentGas",
                 Hex("#B68CFF").linear * 1.5f);
             // T37 P2: fades out of the camera's way like the environment (housing + blades are Puzzle layer).
-            root.AddComponent<Stateless.Cameras.FadeWithEnvironment>();
+            var fanFade = root.AddComponent<Stateless.Cameras.FadeWithEnvironment>();
+            // E1: the fan hangs between the camera and the player most of the time; hiding it (like doors and lamps) also hid its on/off cue.
+            WingAKit.SetValue(fanFade, "fadedAlpha", 0.12f);
+            WingAKit.SetValue(fanFade, "fadedEmission", 0.6f);
             Save(root, "CeilingFan");
         }
 
@@ -413,6 +416,7 @@ namespace Stateless.EditorTools
             WingAKit.SetRefs(lamp, "renderers", dome.GetComponent<Renderer>());
             WingAKit.SetRef(lamp, "accentLight", light);
             WingAKit.SetValue(lamp, "onEmission", Hex("#4DFF9A") * 1.6f);
+            root.AddComponent<Stateless.Cameras.FadeWithEnvironment>(); // E1: the previous chamber's exit lamp glowed over the player at spawn
             Save(root, "IndicatorLamp");
         }
 

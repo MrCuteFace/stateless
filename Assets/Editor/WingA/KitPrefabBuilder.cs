@@ -57,6 +57,10 @@ namespace Stateless.EditorTools
                     var bc = go.AddComponent<BoxCollider>();
                     bc.center = b.C; bc.size = b.S;
                 }
+                // E1: the door wall (lintel, pillars, baked lamp housings) is seen from the NEXT chamber through the open doorway, where the
+                // thin camera cast passes through the gap and never touches it, so it veiled the player at spawn. The marker tests its bounds
+                // with padding instead, like the blast door and lamps.
+                if (kv.Key == "SM_Wall_Door_4m") go.AddComponent<Stateless.Cameras.FadeWithEnvironment>();
                 PrefabUtility.SaveAsPrefabAsset(go, OutDir + name + ".prefab");
                 Object.DestroyImmediate(go);
             }

@@ -88,7 +88,7 @@ namespace Stateless.UI
                 chips[i].localScale = new Vector3(s, s, 1f);
                 _shake[i] = Mathf.Max(0f, _shake[i] - Time.unscaledDeltaTime);
                 float sh = _shake[i] > 0f ? Mathf.Sin(_shake[i] * 90f) * 8f * (_shake[i] / 0.3f) : 0f;
-                chips[i].anchoredPosition = new Vector2(ChipX(i) + sh, 32f);
+                chips[i].anchoredPosition = new Vector2(ChipX(i) + sh, 0f);
                 var c = chipFlash[i].color; c.a = Mathf.Clamp01(_shake[i] / 0.3f); chipFlash[i].color = c;
                 if (_shake[i] > 0f) chipGroups[i].alpha = Mathf.Max(chipGroups[i].alpha, 0.75f);
             }
@@ -146,7 +146,9 @@ namespace Stateless.UI
             g.alpha = a;
         }
 
-        private static float ChipX(int i) => (i - 1) * 166f;
+        // E1: compact bottom-left group (75 % of the old size): 112 x 46 chips, 8 reference px apart.
+        const float ChipW = 112f, ChipH = 46f, ChipGap = 8f;
+        private static float ChipX(int i) => (i - 1) * (ChipW + ChipGap);
 
         // ------------------------------------------------------------ construction
         /// <summary>Builds the whole HUD under <paramref name="root"/> (editor builder only).</summary>
@@ -165,45 +167,46 @@ namespace Stateless.UI
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var colors = new[] { StateTransitionFx.SolidColor, StateTransitionFx.LiquidColor, StateTransitionFx.GasColor };
             var names = new[] { "1  SOLID", "2  LIQUID", "3  GAS" };
-            var bottom = new Vector2(0.5f, 0f);
             var mid = new Vector2(0.5f, 0.5f);
             var top = new Vector2(0.5f, 1f);
 
-            // bottom-centre chip row
-            // T37 P4: dark backplate (#0C1016 at 60 %) behind the whole chip row so inactive chips stay legible on bright walls.
-            // A sibling drawn before the row (not a child), so the chips stay the row's first three children.
-            var plate = Rect("ChipBackplate", root.transform, bottom, bottom, bottom, new Vector2(0, 44), new Vector2(548, 80));
+            // E1: bottom-left chip group, 75 % of the old size, clear of the playfield (the camera now keeps the player
+            // just below the vertical centre). T37 P4 readability kept: dark backplate (#0C1016 at 60 %), outlined labels.
+            // The backplate is a sibling drawn before the row (not a child), so the chips stay the row's first three children.
+            var bl = Vector2.zero;
+            float rowW = ChipW * 3f + ChipGap * 2f;
+            var plate = Rect("ChipBackplate", root.transform, bl, bl, bl, new Vector2(20, 18), new Vector2(rowW + 16f, ChipH + 16f));
             Img(plate.gameObject, new Color(Ink.r, Ink.g, Ink.b, 0.6f));
-            var row = Rect("Chips", root.transform, bottom, bottom, bottom, new Vector2(0, 52), new Vector2(520, 64));
+            var row = Rect("Chips", root.transform, bl, bl, bl, new Vector2(28, 26), new Vector2(rowW, ChipH));
             hud.chips = new RectTransform[3]; hud.chipGroups = new CanvasGroup[3]; hud.chipFlash = new Ugui.Image[3];
             for (int i = 0; i < 3; i++)
             {
-                var chip = Rect("Chip_" + names[i].Substring(3), row, mid, mid, mid, new Vector2(ChipX(i), 32), new Vector2(150, 64));
+                var chip = Rect("Chip_" + names[i].Substring(3), row, mid, mid, mid, new Vector2(ChipX(i), 0), new Vector2(ChipW, ChipH));
                 Img(chip.gameObject, Panel);
                 var flash = Rect("Refuse", chip, Vector2.zero, Vector2.one, mid, Vector2.zero, Vector2.zero);
-                flash.offsetMin = new Vector2(-4, -4); flash.offsetMax = new Vector2(4, 4);
+                flash.offsetMin = new Vector2(-3, -3); flash.offsetMax = new Vector2(3, 3);
                 var fi = Img(flash.gameObject, new Color(Alert.r, Alert.g, Alert.b, 0f));
                 var fill = Rect("Fill", chip, Vector2.zero, Vector2.one, mid, Vector2.zero, Vector2.zero);
-                fill.offsetMin = new Vector2(4, 4); fill.offsetMax = new Vector2(-4, -4);
+                fill.offsetMin = new Vector2(3, 3); fill.offsetMax = new Vector2(-3, -3);
                 Img(fill.gameObject, colors[i]);
-                var label = Txt("Label", fill, font, names[i], 26, FontStyle.Bold, ChipText, TextAnchor.MiddleCenter);
+                var label = Txt("Label", fill, font, names[i], 20, FontStyle.Bold, ChipText, TextAnchor.MiddleCenter);
                 var outline = label.gameObject.AddComponent<Ugui.Outline>();
                 outline.effectColor = new Color(Ink.r, Ink.g, Ink.b, 0.9f); outline.effectDistance = new Vector2(1f, -1f);
                 hud.chips[i] = chip; hud.chipFlash[i] = fi;
                 hud.chipGroups[i] = chip.gameObject.AddComponent<CanvasGroup>();
             }
 
-            // hold hint above chips
-            var hint = Rect("HoldHint", root.transform, bottom, bottom, bottom, new Vector2(0, 150), new Vector2(280, 40));
+            // hold hint just above the chip group (left aligned with it, never over the chips)
+            var hint = Rect("HoldHint", root.transform, bl, bl, bl, new Vector2(20, 92), new Vector2(240, 34));
             Img(hint.gameObject, Panel);
-            Txt("Text", hint, font, "E  drop      Q  use", 24, FontStyle.Normal, Paper, TextAnchor.MiddleCenter);
+            Txt("Text", hint, font, "E  drop      Q  use", 20, FontStyle.Normal, Paper, TextAnchor.MiddleCenter);
             hud.holdHint = hint.gameObject; hint.gameObject.SetActive(false);
 
-            // reset hint bottom right
+            // reset hint bottom right (75 % size)
             var br = new Vector2(1f, 0f);
-            var reset = Rect("ResetHint", root.transform, br, br, br, new Vector2(-32, 32), new Vector2(210, 40));
+            var reset = Rect("ResetHint", root.transform, br, br, br, new Vector2(-24, 24), new Vector2(160, 32));
             Img(reset.gameObject, Panel);
-            Txt("Text", reset, font, "R  reset room", 22, FontStyle.Normal, Paper, TextAnchor.MiddleCenter);
+            Txt("Text", reset, font, "R  reset room", 17, FontStyle.Normal, Paper, TextAnchor.MiddleCenter);
             reset.gameObject.AddComponent<CanvasGroup>().alpha = 0.5f;
 
             // death fade

@@ -28,6 +28,8 @@ namespace Stateless.EditorTools
             WingAKit.Place("Wall_Vent_2m", div, new Vector3(1f, 0f, -5f), 0f, "Divider_Vent");
 
             WingAKit.Place("Pedestal_2", root.transform, new Vector3(4f, 0f, -10.75f), 0f, "Pedestal_3");
+            // E1: the pedestal top is white-ish and swallowed the Gas cloud at the lever; a dark floor tile on top gives it a backdrop.
+            WingAKit.Place("Floor_Tile_B", root.transform, new Vector3(4f, 2.505f, -10.75f), 0f, "PedestalTop_3");
 
             var lever = WingAKit.Place<ReleaseLever>("Lever", root.transform, new Vector3(4f, 2.5f, -10.75f), 0f, "Lever_3");
             var lbc = lever.GetComponent<BoxCollider>();

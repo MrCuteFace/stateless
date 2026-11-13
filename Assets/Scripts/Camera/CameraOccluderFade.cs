@@ -54,9 +54,14 @@ namespace Stateless.Cameras
         [Tooltip("Heights of the observation points: floor-level props and raised props (levers on pedestals/lofts).")]
         [SerializeField] private float[] observeY = { 1.0f, 3.3f };
 
+        [Tooltip("E1: below this alpha a FadeWithEnvironment renderer is switched off outright (forceRenderingOff). Lamps drive emission through a property block that the material fade cannot scale, so they kept glowing over the player at alpha 0.03.")]
+        [SerializeField] private float markerHideBelow = 0.08f;
+
         [Header("Fade")]
+        [Tooltip("E1: alpha FadeWithEnvironment props (blast door, door-head lamps, fan) settle at. Near zero so a previous chamber's door frame and lamps do not veil the player at spawn; emission is scaled down with the alpha (a transparent Lit material still adds its full emission otherwise, which is what made the lamps glow over the robot).")]
+        [Range(0f, 1f)][SerializeField] private float markerFadedAlpha = 0.03f;
         [Tooltip("Alpha an occluding surface settles at. Low enough to read the character through, high enough that the wall still reads as a wall.")]
-        [Range(0f, 1f)][SerializeField] private float fadedAlpha = 0.2f;
+        [Range(0f, 1f)][SerializeField] private float fadedAlpha = 0.08f;
         [Tooltip("Fade-out rate. Faster than the return so the character is never briefly lost behind a wall the camera just swung behind.")]
         [SerializeField] private float fadeOutRate = 14f;
         [Tooltip("Fade-back-in rate. Slower, so walls don't pop opaque the instant the player clears them.")]
@@ -82,6 +87,10 @@ namespace Stateless.Cameras
             public bool Swapped;
             /// <summary>Marker props: private twin materials (no property block), alpha and emission written per material.</summary>
             public bool PerRenderer;
+            public Light[] Lights;
+            public bool Hidden;
+            public float MinAlpha;
+            public float FadedEmission = -1f;
         }
 
         private readonly Dictionary<Renderer, Occluder> _occluders = new Dictionary<Renderer, Occluder>();
@@ -117,7 +126,7 @@ namespace Stateless.Cameras
                 Occluder occ = kv.Value;
                 if (occ.Renderer == null) { _finished.Add(kv.Key); continue; }
 
-                float goal = occ.HitThisFrame ? fadedAlpha : 1f;
+                float goal = occ.HitThisFrame ? (occ.PerRenderer ? occ.MinAlpha : fadedAlpha) : 1f;
                 float rate = occ.HitThisFrame ? fadeOutRate : fadeInRate;
                 occ.Alpha = Mathf.Lerp(occ.Alpha, goal, 1f - Mathf.Exp(-rate * dt));
 
@@ -224,7 +233,8 @@ namespace Stateless.Cameras
                     var r = rs[k];
                     if (r == null || !r.enabled) continue;
                     Bounds b = r.bounds;
-                    b.Expand((castRadius + pad) * 2f);
+                    float padHere = pad > 0f && all[m].Padding >= 0f ? all[m].Padding : pad;
+                    b.Expand((castRadius + padHere) * 2f);
                     if (!b.Contains(origin) && !(b.IntersectRay(ray, out float d) && d <= span)) continue;
 
                     Occluder occ;
@@ -232,6 +242,9 @@ namespace Stateless.Cameras
                     {
                         occ = Build(r, true);
                         if (occ == null) continue;
+                        occ.Lights = all[m].Lights;
+                        occ.MinAlpha = all[m].FadedAlpha >= 0f ? all[m].FadedAlpha : markerFadedAlpha;
+                        occ.FadedEmission = all[m].FadedEmission;
                         _occluders.Add(r, occ);
                     }
                     occ.HitThisFrame = true;
@@ -308,6 +321,15 @@ namespace Stateless.Cameras
 
             if (occ.PerRenderer)
             {
+                bool hide = occ.Alpha < markerHideBelow;
+                if (hide != occ.Hidden)
+                {
+                    occ.Hidden = hide;
+                    occ.Renderer.forceRenderingOff = hide;
+                    if (occ.Lights != null)
+                        for (int i = 0; i < occ.Lights.Length; i++)
+                            if (occ.Lights[i] != null) occ.Lights[i].enabled = !hide && occ.Lights[i].intensity > 0.01f;
+                }
                 // Each slot keeps its own colour, and live emission (lamps, fan band) is mirrored from the real material.
                 for (int i = 0; i < occ.Faded.Length; i++)
                 {
@@ -315,7 +337,9 @@ namespace Stateless.Cameras
                     if (src == null || occ.Faded[i] == null) continue;
                     Color bc = src.HasProperty(BaseColorId) ? src.GetColor(BaseColorId) : Color.white;
                     occ.Faded[i].SetColor(BaseColorId, new Color(bc.r, bc.g, bc.b, occ.Alpha));
-                    if (src.HasProperty(EmissionColorId)) occ.Faded[i].SetColor(EmissionColorId, src.GetColor(EmissionColorId));
+                    // Emission follows the fade (squared, so a half-faded lamp is already dim), or it blooms over the player.
+                    float em = occ.FadedEmission >= 0f ? Mathf.Lerp(occ.FadedEmission, 1f, Mathf.InverseLerp(occ.MinAlpha, 1f, occ.Alpha)) : Mathf.Clamp01((occ.Alpha - occ.MinAlpha) / Mathf.Max(0.0001f, 1f - occ.MinAlpha));
+                    if (src.HasProperty(EmissionColorId)) occ.Faded[i].SetColor(EmissionColorId, src.GetColor(EmissionColorId) * (em * em));
                 }
                 return;
             }
@@ -329,6 +353,14 @@ namespace Stateless.Cameras
         private void Restore(Occluder occ)
         {
             if (occ.Renderer == null) return;
+            if (occ.Hidden)
+            {
+                occ.Hidden = false;
+                occ.Renderer.forceRenderingOff = false;
+                if (occ.Lights != null)
+                    for (int i = 0; i < occ.Lights.Length; i++)
+                        if (occ.Lights[i] != null) occ.Lights[i].enabled = occ.Lights[i].intensity > 0.01f;
+            }
             if (!occ.PerRenderer) occ.Renderer.SetPropertyBlock(null);
             if (occ.Swapped)
             {

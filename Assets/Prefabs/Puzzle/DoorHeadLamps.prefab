@@ -158,6 +158,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fc79288c418fea04db5b7f4121b90eb0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  fadedAlpha: -1
+  fadedEmission: -1
+  padding: -1
 --- !u!1 &6712022483336852293
 GameObject:
   m_ObjectHideFlags: 0

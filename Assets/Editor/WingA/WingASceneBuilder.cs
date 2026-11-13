@@ -41,25 +41,38 @@ namespace Stateless.EditorTools
             cam.backgroundColor = bg;
             cam.fieldOfView = 48f;
             cam.nearClipPlane = 0.1f; cam.farClipPlane = 120f;
-            camGo.transform.position = new Vector3(0f, 8.4f, 6.1f);
-            camGo.transform.rotation = Quaternion.LookRotation(player.transform.position + Vector3.up * 0.9f + Vector3.back * -0.6f - camGo.transform.position);
+            camGo.transform.position = new Vector3(0f, 6.4f, 3.6f); // E1: near the damped rest pose for the spawn
+            camGo.transform.rotation = Quaternion.LookRotation(player.transform.position + Vector3.up * 0.9f + Vector3.back * -1.5f - camGo.transform.position);
             var follow = camGo.AddComponent<FollowCamera>();
             var fso = new SerializedObject(follow);
             fso.FindProperty("target").objectReferenceValue = player.transform;
             // T34: chamber framing so the far half of a chamber can be observed from the south half.
-            fso.FindProperty("northBias").floatValue = 1.5f;
+            fso.FindProperty("northBias").floatValue = 0.7f;
+            // E1 per-chamber look-ahead: C3 (lever in the far loft) and C5 (circuit + loft behind dividers) get the most, the corridor none.
+            var cb = fso.FindProperty("chamberNorthBias");
+            float[] chamberBias = { 0.4f, 0.7f, 1.1f, 0.8f, 1.1f, 0f };
+            cb.arraySize = chamberBias.Length;
+            for (int i = 0; i < chamberBias.Length; i++) cb.GetArrayElementAtIndex(i).floatValue = chamberBias[i];
             fso.FindProperty("lookBiasExtra").floatValue = 0.5f;
-            fso.FindProperty("fovBoost").floatValue = 7f;
+            fso.FindProperty("fovBoost").floatValue = 3f;
             fso.ApplyModifiedPropertiesWithoutUndo();
             var fade = camGo.AddComponent<CameraOccluderFade>();
             var oso = new SerializedObject(fade);
             oso.FindProperty("target").objectReferenceValue = player.transform;
             oso.FindProperty("occluderMask").intValue = 1 << LayerMask.NameToLayer("Environment");
-            oso.FindProperty("fadedAlpha").floatValue = 0.2f;
+            oso.FindProperty("fadedAlpha").floatValue = 0.08f;
+            oso.FindProperty("markerFadedAlpha").floatValue = 0.03f;
             oso.ApplyModifiedPropertiesWithoutUndo();
 
             var rig = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Systems/LightingRig.prefab"));
             rig.name = "LightingRig";
+
+            var exteriorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ExteriorBuilder.PrefabPath);
+            if (exteriorPrefab != null)
+            {
+                var ext = (GameObject)PrefabUtility.InstantiatePrefab(exteriorPrefab);
+                ext.name = "WingExterior";
+            }
 
             var systems = new GameObject("Systems");
             var mgr = systems.AddComponent<ChamberManager>();

@@ -96,6 +96,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7730422580228889879}
   - component: {fileID: 8204798433568461480}
+  - component: {fileID: 2558307885919052913}
   m_Layer: 0
   m_Name: IndicatorLamp
   m_TagString: Untagged
@@ -140,6 +141,21 @@ MonoBehaviour:
   onEmission: {r: 0.48313728, g: 1.6, b: 0.96627456, a: 1.6}
   accentLight: {fileID: 4275586722622664733}
   rate: 10
+--- !u!114 &2558307885919052913
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 233068131333303578}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc79288c418fea04db5b7f4121b90eb0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fadedAlpha: -1
+  fadedEmission: -1
+  padding: -1
 --- !u!1 &1101261007316464277
 GameObject:
   m_ObjectHideFlags: 0

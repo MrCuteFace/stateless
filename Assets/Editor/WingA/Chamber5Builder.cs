@@ -95,12 +95,13 @@ namespace Stateless.EditorTools
             Debug.Log("[Chamber5Builder] built " + PrefabPath);
         }
 
-        const float LampEmissionGain = 1.0f;
+        const float LampEmissionGain = 1.35f; // E1: was 1.0, the three condition lamps were hard to read
 
         static void Lamp(Transform root, string name, float x, SignalSource source, Color tint)
         {
             var lamp = WingAKit.Place<SignalLamp>("IndicatorLamp", root, new Vector3(x, 3.4f, -15.74f), 0f, name);
             WingAKit.SetRef(lamp, "source", source);
+            lamp.transform.localScale = Vector3.one * 1.6f; // E1: the three condition lamps were tiny at camera distance
             // T37 P5: tint is an sRGB hex colour; emission is linear HDR. Feeding sRGB values straight in (x1.6) saturated
             // orange to yellow and violet to pink. Convert to linear and keep the multiplier low so the hue holds.
             WingAKit.SetValue(lamp, "onEmission", tint.linear * LampEmissionGain);

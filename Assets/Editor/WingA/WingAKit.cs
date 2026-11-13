@@ -89,6 +89,10 @@ namespace Stateless.EditorTools
             go.name = name;
             go.transform.localPosition = localPos;
             go.transform.localRotation = Quaternion.identity;
+            // E1: signs sit on dividers; a sign in front of the player (e.g. the "2" sign hiding the Liquid blob at its slot) ghosts out.
+            var fade = go.AddComponent<Stateless.Cameras.FadeWithEnvironment>();
+            SetValue(fade, "fadedAlpha", 0.12f);
+            SetValue(fade, "padding", 0.2f);
             return go;
         }
 

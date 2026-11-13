@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 4076877444966296815}
   - component: {fileID: 4162570552247067532}
   - component: {fileID: 5212912752360510134}
+  - component: {fileID: 6817481658671658863}
   m_Layer: 7
   m_Name: Wall_Door_4m
   m_TagString: Untagged
@@ -154,3 +155,18 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 1, z: 0.5}
   m_Center: {x: 0, y: 3.5, z: 0}
+--- !u!114 &6817481658671658863
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1950699140062806255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc79288c418fea04db5b7f4121b90eb0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fadedAlpha: -1
+  fadedEmission: -1
+  padding: -1
