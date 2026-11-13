@@ -1,0 +1,88 @@
+using System.Collections;
+using System.IO;
+using NUnit.Framework;
+using Stateless.Player;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Stateless.Tests
+{
+    /// <summary>
+    /// Character-milestone strips (CHARACTER_PLAN 7.1). Run with: --include-explicit true --filter Strip_C01 (any ticket id: Strip_C07 ...).
+    /// The ticket id is the output folder; later tickets copy these tests with their own id so before/after strips are comparable.
+    /// </summary>
+    public class CharacterStripTests
+    {
+        private const string Ticket = "C01";
+
+        [UnityTearDown]
+        public IEnumerator RestoreScene()
+        {
+            Time.captureDeltaTime = 0f;
+            yield return SceneIsolation.RestoreEmpty();
+        }
+
+        private static void CheckStrip(int frames, int columns, int cellW, int cellH)
+        {
+            var r = FrameStrip.Last;
+            Assert.IsNotNull(r, "no strip captured");
+            Assert.IsTrue(File.Exists(r.Path), "strip PNG missing: " + r.Path);
+            var tex = FrameStrip.Load(r.Path);
+            int rows = (frames + columns - 1) / columns;
+            Assert.AreEqual(columns * cellW, tex.width, "strip width");
+            Assert.AreEqual(rows * cellH, tex.height, "strip height");
+            Assert.AreEqual(frames, r.Change.Count, "cell count");
+            for (int i = 0; i < frames; i++)
+                Assert.AreEqual(i + 1, FrameStrip.CountMarkers(tex, i, columns, cellW, cellH), "cell " + i + " marker count");
+            Object.Destroy(tex);
+        }
+
+        // ---- push / pickup ----
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Push() { yield return FrameStrip.PushStrip(Ticket); CheckStrip(12, 6, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_PushLoop() { yield return FrameStrip.PushLoopStrip(Ticket); CheckStrip(8, 4, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Pickup() { yield return FrameStrip.PickupStrip(Ticket); CheckStrip(10, 5, 480, 360); }
+
+        // ---- idle ----
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Idle_Solid() { yield return FrameStrip.IdleStrip(Ticket, MatterState.Solid); CheckStrip(6, 3, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Idle_Liquid() { yield return FrameStrip.IdleStrip(Ticket, MatterState.Liquid); CheckStrip(6, 3, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Idle_Gas() { yield return FrameStrip.IdleStrip(Ticket, MatterState.Gas); CheckStrip(6, 3, 480, 360); }
+
+        // ---- morphs: three-quarter ----
+        private static IEnumerator Morph(MatterState a, MatterState b)
+        {
+            yield return FrameStrip.MorphStrip(Ticket, a, b);
+            CheckStrip(10, 5, 480, 360);
+            // Determinism: the cell in which the switch first shows must be the same on every run (the previous run's value is kept on disk).
+            int cell = FrameStrip.Last.FirstChangedCell();
+            string memo = Path.ChangeExtension(FrameStrip.Last.Path, ".switchcell.txt");
+            Debug.Log("[C01] " + Path.GetFileNameWithoutExtension(FrameStrip.Last.Path) + " first changed cell = " + cell);
+            if (File.Exists(memo)) Assert.AreEqual(int.Parse(File.ReadAllText(memo).Trim()), cell, "switch landed in a different cell than on the previous run");
+            File.WriteAllText(memo, cell.ToString());
+        }
+
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Morph_SolidToLiquid() { yield return Morph(MatterState.Solid, MatterState.Liquid); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Morph_LiquidToSolid() { yield return Morph(MatterState.Liquid, MatterState.Solid); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Morph_SolidToGas() { yield return Morph(MatterState.Solid, MatterState.Gas); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Morph_GasToSolid() { yield return Morph(MatterState.Gas, MatterState.Solid); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Morph_LiquidToGas() { yield return Morph(MatterState.Liquid, MatterState.Gas); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Morph_GasToLiquid() { yield return Morph(MatterState.Gas, MatterState.Liquid); }
+
+        // ---- morphs: gameplay crop ----
+        private static IEnumerator MorphGameplay(MatterState a, MatterState b)
+        {
+            yield return FrameStrip.MorphStripGameplay(Ticket, a, b);
+            CheckStrip(10, 5, 320, 320);
+        }
+
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_MorphGameplay_SolidToLiquid() { yield return MorphGameplay(MatterState.Solid, MatterState.Liquid); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_MorphGameplay_LiquidToSolid() { yield return MorphGameplay(MatterState.Liquid, MatterState.Solid); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_MorphGameplay_SolidToGas() { yield return MorphGameplay(MatterState.Solid, MatterState.Gas); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_MorphGameplay_GasToSolid() { yield return MorphGameplay(MatterState.Gas, MatterState.Solid); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_MorphGameplay_LiquidToGas() { yield return MorphGameplay(MatterState.Liquid, MatterState.Gas); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_MorphGameplay_GasToLiquid() { yield return MorphGameplay(MatterState.Gas, MatterState.Liquid); }
+
+        // ---- the two remaining standard methods (smoke only; output goes to C01_extra so C01/ holds exactly the 18 required strips) ----
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01x_PushRelease() { yield return FrameStrip.PushReleaseStrip("C01_extra"); CheckStrip(8, 4, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01x_Interrupt() { yield return FrameStrip.InterruptStrip("C01_extra", MatterState.Solid, MatterState.Liquid, MatterState.Gas, 100); CheckStrip(12, 6, 480, 360); }
+    }
+}

@@ -68,3 +68,4 @@
 - C06 ✓ texture_0_noeyes.png (dark visor #0E2F50), robot_eye_anchors.json; eye centres within 0.015 m of C03 bones (no offset needed in C16).
 - C11 ✓ Robot@Morph_Melt/Puff/Rise/Condense (10 frames) + Carry_Hold (2) in Assets/Animations/Robot; build_robot_clips.py runs twice (2nd with STAGE='export'). Carry hand targets (±0.14,−0.25,0.985). Blender re-import shows 1–10 offset; C12 must check clip length/first frame in Unity. Lead approved strips.
 - C18 ✓ Robot@Idle_Fidget (60f) + Robot@Refuse (9f); first/last = neutral. Blender lane DONE for this milestone.
+- C01 ✓ FrameStrip.cs + CharacterStripTests (explicit; run with --include-explicit true --filter Strip_C01...). Gameplay crops anchor +0.8 m above feet; push strips side cam at 6.5 m. SystemsTests hardened (leak guard). Suite 73/73 ×2. Punch: a gas-tank prop covers the robot in the first push cells.

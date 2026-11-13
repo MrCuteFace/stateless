@@ -18,12 +18,24 @@ namespace Stateless.Tests
         private TestRoom _room;
         private ChamberManager _mgr;
         private GameObject[] _instances;
+        private GameObject _held;
 
         [TearDown]
         public void TearDown()
         {
             if (_room != null) _room.Destroy();
             _room = null;
+            if (_mgr != null)
+            {
+                foreach (var sl in (ChamberManager.Slot[])typeof(ChamberManager).GetField("chambers", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_mgr))
+                    if (sl != null && sl.instance != null) Object.DestroyImmediate(sl.instance);
+                Object.DestroyImmediate(_mgr.gameObject);
+                _mgr = null;
+            }
+            if (_instances != null) foreach (var i in _instances) if (i != null) Object.DestroyImmediate(i);
+            _instances = null;
+            if (_held != null) Object.DestroyImmediate(_held);
+            _held = null;
             if (AssetDatabase.IsValidFolder(TmpDir)) AssetDatabase.DeleteAsset(TmpDir);
         }
 
@@ -60,6 +72,12 @@ namespace Stateless.Tests
 
         private IEnumerator Setup()
         {
+            {   // Guard: nothing from an earlier test may still be in the physics scene (a coincident crate kicks the fresh one).
+                string leaks = "";
+                foreach (var rb in Object.FindObjectsByType<Rigidbody>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    leaks += " " + rb.name + "@" + rb.position + "(scene " + rb.gameObject.scene.name + ")";
+                Assert.AreEqual("", leaks, "leaked rigidbodies before Setup:");
+            }
             _room = TestRooms.CreateWithPrefabPlayer(30f);
             var prefabs = new[] { MakePrefab("DummyA", 0), MakePrefab("DummyB", 1) };
             _instances = new[]
@@ -122,7 +140,7 @@ namespace Stateless.Tests
         public IEnumerator ResetRestoresMovedCrateAndDropsHeldObject()
         {
             yield return Setup();
-            var held = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var held = _held = GameObject.CreatePrimitive(PrimitiveType.Cube);
             held.transform.localScale = Vector3.one * 0.4f;
             held.AddComponent<Rigidbody>();
             held.AddComponent<Carryable>();
@@ -146,6 +164,9 @@ namespace Stateless.Tests
             var freshRb = freshCrate.GetComponent<Rigidbody>();
             // 1) Deterministic part: the instant after the reset the crate is exactly at its authored (prefab) pose.
             Assert.Less(Vector3.Distance(freshCrate.position, origin), 0.001f, "fresh crate not at its authored pose right after reset");
+            string diag = " player=" + _room.Player.transform.position + " held=" + held.transform.position;
+            foreach (var c in Physics.OverlapBox(freshCrate.position, Vector3.one * 0.6f)) diag += " ovl:" + c.name + "@" + c.transform.position;
+            foreach (var rb in Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None)) diag += " rb:" + rb.name + "@" + rb.position + (rb.isKinematic ? "K" : "");
 
             // 2) Physics part: let the crate come to rest (a frame hitch can make it settle against the floor for a few steps)
             //    and require that it rests where it was authored. Waiting for rest is what removes the timing dependence.
@@ -158,7 +179,7 @@ namespace Stateless.Tests
                 frames++;
                 if (frames <= 6) trace += $" f{frames}:pos={freshCrate.position} v={freshRb.linearVelocity}";
             }
-            Assert.Less(Vector3.Distance(freshCrate.position, origin), 0.05f, "crate rests away from its authored pose; TRACE" + trace);
+            Assert.Less(Vector3.Distance(freshCrate.position, origin), 0.05f, "crate rests away from its authored pose; TRACE" + trace + diag);
             Assert.IsTrue(oldInstance == null, "old instance destroyed");
         }
 
