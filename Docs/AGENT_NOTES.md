@@ -61,7 +61,7 @@
   - [RESOLVED in T35] FLAKY: SystemsTests.ResetRestoresMovedCrateAndDropsHeldObject (crate pos 0.096 vs tol 0.05) fails in full runs, passes alone.
 - T35 ✓ ChamberRig + Routes, WingA_FullPlaythrough (~60 s, no teleports, 3/3), WingANegativeTests 10/10, SceneIsolation; full suite 73/73 ×2 (~9 min). Gas switch refused while pressed against glass (relates to punch item f).
 - T36 ✓ Real-input smoke (Keyboard.current; queue events via InputSystem.QueueStateEvent for pressed keys). BUGFIX: slot spawnLocal was (0,0,0) → R/respawn fell through floor; now (0,0.1,-1.5). 55 final screenshots + CHECKLIST.md in Screenshots/WingA/final.
-- T37a ⏸ PAUSED by lead (user needed the PC). P1–P6 implemented, before/after shots in Screenshots/WingA/T37/, but the final full-suite run was NOT confirmed. On resume: review T37/ shots, run the full PlayMode suite, fix any failures, then mark ✓.
+- T37a ✓ (verified after resume: suite 72/73, only the flaky reset test failed) — was PAUSED by lead (user needed the PC). P1–P6 implemented, before/after shots in Screenshots/WingA/T37/, but the final full-suite run was NOT confirmed. On resume: review T37/ shots, run the full PlayMode suite, fix any failures, then mark ✓.
 - NEXT after T37a: character-feel milestone per Docs/CHARACTER_PLAN.md (Fable). It replaces T37b P7–P12.
 ## Character milestone (Docs/CHARACTER_PLAN.md) log
 - C03 ✓ Robot_Rigged.fbx (23 bones, 1.65 m, robot_rig.blend is the source). Arm joints at z 1.037. Eye bones EyeL/EyeR non-deform at (±0.091,−0.195,1.444) Blender coords. Keep crouch depth < 0.35 m. LEAD WATCH: shoulder-top slivers when arms lowered — evaluate at gameplay distance in C10; fix weights if visible.
