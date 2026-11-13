@@ -105,6 +105,9 @@ namespace Stateless.EditorTools
                     mat.shader = shader;
                 }
 
+                // M_Robot is textured by PlayerBuilder.BuildSolidVisual; do not reset its base map/colour.
+                if (s.Name == "M_Robot" && mat.HasProperty("_BaseMap") && mat.GetTexture("_BaseMap") != null) { count++; continue; }
+
                 Color baseCol = Srgb(s.Hex, s.Alpha, linear);
                 mat.SetColor("_BaseColor", baseCol);
                 if (mat.HasProperty("_Color")) mat.SetColor("_Color", baseCol);

@@ -25,3 +25,5 @@
 - T11 ✓ 16 puzzle FBX + 2 VFX. FuseBox origin floor/back-centre (box at local z -0.74 in prefab); Fan geometry below origin (place at ceiling); Lamp dome faces +Z.
 - T12 ✓ 18 prop/sign FBX. Wall-mounted pivots: back plate z=0 facing +Z. VERIFY in Unity that sign text isn't mirrored (PLAN 5.4). HazardStripe: place 3 mm above floor.
 - T13 ✓ GATE PASSED (lead): Robot_Base is the player. Visual_Solid_Robot prefab, model scale 1.50 (≈1.65 m), M_Robot uses texture_0.png. CAUTION: MaterialLibraryBuilder.Build() resets M_Robot to white → re-run PlayerBuilder.BuildSolidVisual() after it (or fix the builder). T15b NOT needed.
+- T14 ✓ PlayerRobot_Wing.controller via PlayerBuilder.BuildController() (ALWAYS run BuildSolidVisual() after — new GUID). Visual snaps to real floor on landing. 9/9 tests.
+  - LEAD PUNCH LIST (for T37 unless fixed earlier): (a) PickUp plays ~3.8 s → trim clip (start/end frames) so pickup completes in ≤1.0 s; (b) push pose in T14_anim_push doesn't show hands on crate — verify/adjust Push clip timing/IK; (c) carry-hold pose + hand IK untested.

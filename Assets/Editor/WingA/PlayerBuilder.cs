@@ -1,5 +1,6 @@
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 using Stateless.Player;
 
@@ -12,6 +13,107 @@ namespace Stateless.EditorTools
         public const string RobotMat = "Assets/Art/Materials/M_Robot.mat";
         public const string VisualPrefab = "Assets/Prefabs/Player/Visual_Solid_Robot.prefab";
         const float TargetHeight = 1.65f;
+        public const string ControllerPath = "Assets/Animators/PlayerRobot_Wing.controller";
+        const string KI = "Assets/Kevin Iglesias/Human Animations/Animations/Male/";
+        const string PickUpFbx = "Assets/Animations/Generated/HumanM@PickUp01.fbx";
+        const string PushFbx = "Assets/Animations/Generated/HumanM@Push01.fbx";
+
+        static AnimationClip Clip(string fbx)
+        {
+            return AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<AnimationClip>()
+                .First(c => !c.name.StartsWith("__preview__"));
+        }
+
+        static void ConfigurePickUpImport()
+        {
+            var imp = (ModelImporter)AssetImporter.GetAtPath(PickUpFbx);
+            var clips = imp.defaultClipAnimations;
+            foreach (var c in clips)
+            {
+                c.name = "PickUp01";
+                c.loopTime = false; c.loopPose = false;
+                c.lockRootRotation = true;
+                c.lockRootHeightY = true;
+            }
+            imp.clipAnimations = clips;
+            imp.SaveAndReimport();
+        }
+
+        static AnimatorStateTransition T(AnimatorState from, AnimatorState to, float dur, bool exitTime = false, float exitAt = 0f)
+        {
+            var t = from.AddTransition(to);
+            t.hasExitTime = exitTime; t.exitTime = exitAt; t.duration = dur; t.hasFixedDuration = true;
+            t.interruptionSource = TransitionInterruptionSource.None;
+            return t;
+        }
+
+        [MenuItem("Stateless/Build/Robot Animator Controller")]
+        public static void BuildController()
+        {
+            ConfigurePickUpImport();
+            System.IO.Directory.CreateDirectory("Assets/Animators");
+            AssetDatabase.DeleteAsset(ControllerPath);
+            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            ctrl.AddParameter("Grounded", AnimatorControllerParameterType.Bool);
+            ctrl.AddParameter("VerticalSpeed", AnimatorControllerParameterType.Float);
+            ctrl.AddParameter("Jump", AnimatorControllerParameterType.Trigger);
+            ctrl.AddParameter("Land", AnimatorControllerParameterType.Trigger);
+            ctrl.AddParameter("Pushing", AnimatorControllerParameterType.Bool);
+            ctrl.AddParameter("Carrying", AnimatorControllerParameterType.Bool);
+            ctrl.AddParameter("PickUp", AnimatorControllerParameterType.Trigger);
+
+            var sm = ctrl.layers[0].stateMachine;
+            foreach (var st in sm.states.ToArray()) sm.RemoveState(st.state);
+
+            // Blend tree. timeScale per child tunes cadence so feet do not slide at the blend thresholds
+            // (clips are in-place; natural speeds estimated from stride cycle length / loop duration).
+            var loco = ctrl.CreateBlendTreeInController("Locomotion", out BlendTree tree);
+            tree.blendType = BlendTreeType.Simple1D;
+            tree.blendParameter = "Speed";
+            tree.useAutomaticThresholds = false;
+            tree.AddChild(Clip(KI + "Idles/HumanM@Idle01.fbx"), 0f);
+            tree.AddChild(Clip(KI + "Movement/Walk/HumanM@Walk01_Forward.fbx"), 2.0f);
+            tree.AddChild(Clip(KI + "Movement/Run/HumanM@Run01_Forward.fbx"), 5.5f);
+            tree.AddChild(Clip(KI + "Movement/Sprint/HumanM@Sprint01_Forward.fbx"), 9.0f);
+            var ch = tree.children;
+            ch[1].timeScale = WalkScale; ch[2].timeScale = RunScale; ch[3].timeScale = SprintScale;
+            tree.children = ch;
+            sm.defaultState = sm.states.First(x => x.state.name == "Locomotion").state;
+
+            var jump = sm.AddState("JumpBegin"); jump.motion = Clip(KI + "Movement/Jump/HumanM@Jump01 - Begin.fbx"); jump.speed = 1.5f;
+            var fall = sm.AddState("Fall"); fall.motion = Clip(KI + "Movement/Jump/HumanM@Fall01.fbx");
+            var land = sm.AddState("Land"); land.motion = Clip(KI + "Movement/Jump/HumanM@Jump01 - Land.fbx"); land.speed = 1.4f;
+            var push = sm.AddState("Push"); push.motion = Clip(PushFbx);
+            var pick = sm.AddState("PickUp"); pick.motion = Clip(PickUpFbx); pick.speed = 1.6f;
+
+            var t = T(loco, jump, 0.05f); t.AddCondition(AnimatorConditionMode.If, 0, "Jump");
+            t = T(loco, fall, 0.10f); t.AddCondition(AnimatorConditionMode.IfNot, 0, "Grounded"); t.AddCondition(AnimatorConditionMode.Less, -2f, "VerticalSpeed");
+            t = T(loco, push, 0.12f); t.AddCondition(AnimatorConditionMode.If, 0, "Pushing");
+
+            t = T(jump, fall, 0.08f, true, 0.9f);
+            // Grounded can still read true on the frame the jump triggers; require the body to have stopped rising.
+            t = T(jump, land, 0.05f); t.AddCondition(AnimatorConditionMode.If, 0, "Grounded"); t.AddCondition(AnimatorConditionMode.Less, 0.5f, "VerticalSpeed");
+            t = T(fall, land, 0.05f); t.AddCondition(AnimatorConditionMode.If, 0, "Grounded");
+
+            t = T(land, loco, 0.12f); t.AddCondition(AnimatorConditionMode.Greater, 0.5f, "Speed");
+            t = T(land, loco, 0.12f, true, 0.7f);
+
+            t = T(push, loco, 0.15f); t.AddCondition(AnimatorConditionMode.IfNot, 0, "Pushing");
+
+            t = sm.AddAnyStateTransition(pick);
+            t.hasExitTime = false; t.duration = 0.08f; t.hasFixedDuration = true; t.canTransitionToSelf = false;
+            t.AddCondition(AnimatorConditionMode.If, 0, "PickUp");
+            T(pick, loco, 0.12f, true, 0.85f);
+
+            var layers = ctrl.layers;
+            layers[0].iKPass = true;
+            ctrl.layers = layers;
+            EditorUtility.SetDirty(ctrl);
+            AssetDatabase.SaveAssets();
+        }
+
+        public const float WalkScale = 1.4f, RunScale = 1.6f, SprintScale = 1.6f;
 
         [MenuItem("Stateless/Build/Robot Visual")]
         public static void BuildSolidVisual()
@@ -56,6 +158,7 @@ namespace Stateless.EditorTools
             anim.avatar = avatar;
             anim.applyRootMotion = false;
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            anim.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ControllerPath);
             root.AddComponent<SolidVisualController>();
 
             var head = anim.GetBoneTransform(HumanBodyBones.Head);
