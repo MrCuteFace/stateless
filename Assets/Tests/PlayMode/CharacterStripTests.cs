@@ -63,6 +63,17 @@ namespace Stateless.Tests
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C05_Morph_GasToLiquid() { yield return Morph(MatterState.Gas, MatterState.Liquid, "C05"); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C05_Interrupt_SolidLiquidSolid_150() { yield return FrameStrip.InterruptStrip("C05", MatterState.Solid, MatterState.Liquid, MatterState.Solid, 150); CheckStrip(12, 6, 480, 360); }
 
+        // ---- C13: gas cloud ----
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C13_Idle_Gas() { yield return FrameStrip.IdleStrip("C13", MatterState.Gas); CheckStrip(6, 3, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C13_IdleGameplay_Gas() { yield return FrameStrip.IdleStripGameplay("C13", MatterState.Gas); CheckStrip(6, 3, 320, 320); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C13_IdleClose_Gas() { yield return FrameStrip.IdleCloseStrip("C13", MatterState.Gas); CheckStrip(6, 3, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C13_Fly_Gas() { yield return FrameStrip.FlyStrip("C13", "Fly_Gas", false); CheckStrip(8, 4, 320, 320); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C13_FlyRise_Gas() { yield return FrameStrip.FlyStrip("C13", "FlyRise_Gas", true); CheckStrip(8, 4, 320, 320); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C13_Morph_SolidToGas() { yield return Morph(MatterState.Solid, MatterState.Gas, "C13"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C13_Morph_GasToSolid() { yield return Morph(MatterState.Gas, MatterState.Solid, "C13"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C13_Morph_LiquidToGas() { yield return Morph(MatterState.Liquid, MatterState.Gas, "C13"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C13_Morph_GasToLiquid() { yield return Morph(MatterState.Gas, MatterState.Liquid, "C13"); }
+
         // ---- idle ----
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Idle_Solid() { yield return FrameStrip.IdleStrip(Ticket, MatterState.Solid); CheckStrip(6, 3, 480, 360); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Idle_Liquid() { yield return FrameStrip.IdleStrip(Ticket, MatterState.Liquid); CheckStrip(6, 3, 480, 360); }

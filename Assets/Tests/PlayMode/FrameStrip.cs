@@ -557,6 +557,67 @@ namespace Stateless.Tests
             finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
         }
 
+        // ------------------------------------------------------------------ C13: gas strips
+
+        /// <summary>C13: idle strip in the gameplay camera (320 x 320 crop around the player, 6 cells 30 frames apart).</summary>
+        public static IEnumerator IdleStripGameplay(string ticket, MatterState state, string name = null)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s, false);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null; GameObject anchor = null;
+            try
+            {
+                yield return Place(st, state, new Vector3(0f, 0.1f, -2f));
+                cam = GameplayCam(st.Player.transform);
+                anchor = CropAnchor(st);
+                yield return Capture(ticket, name ?? ("IdleGameplay_" + StateName(state)), cam, 6, 30, 320, 320, 3, anchor.transform);
+            }
+            finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); if (anchor != null) UnityEngine.Object.Destroy(anchor); }
+        }
+
+        /// <summary>C13: close-up idle (camera 1.8 m from the player), 6 cells 30 frames apart.</summary>
+        public static IEnumerator IdleCloseStrip(string ticket, MatterState state)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null;
+            try
+            {
+                yield return Place(st, state, new Vector3(0f, 0.1f, -2f));
+                cam = ThreeQuarterCam(st.Player.transform, 35f, 15f, 2.9f, 30f);
+                yield return Capture(ticket, "IdleClose_" + StateName(state), cam, 6, 30, 480, 360, 3);
+            }
+            finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
+        }
+
+        /// <summary>C13: Gas flying at full speed along +x (optionally rising), gameplay crop, 8 cells 4 frames apart, after 1 s of flight.</summary>
+        public static IEnumerator FlyStrip(string ticket, string name, bool rise)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s, false);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null; GameObject anchor = null;
+            try
+            {
+                yield return Place(st, MatterState.Gas, new Vector3(-5f, 0.1f, -2f));
+                cam = GameplayCam(st.Player.transform);
+                anchor = CropAnchor(st);
+                st.Motor.SetInputOverride(new Vector2(1f, 0f), rise);
+                yield return Frames(rise ? 20 : 45);
+                yield return Capture(ticket, name, cam, 8, 4, 320, 320, 4, anchor.transform);
+                Debug.Log("[C13] fly strip " + name + " speed=" + st.Motor.Velocity + " pos=" + st.Player.transform.position);
+            }
+            finally
+            {
+                if (st != null && st.Motor != null) st.Motor.ClearInputOverride();
+                Time.captureDeltaTime = 0f;
+                if (cam != null) UnityEngine.Object.Destroy(cam.gameObject);
+                if (anchor != null) UnityEngine.Object.Destroy(anchor);
+            }
+        }
+
         /// <summary>C12: waits (up to 8 s) for the Solid idle to start Idle_Fidget on its own, then 8 cells 8 frames apart from that moment.</summary>
         public static IEnumerator FidgetStrip(string ticket)
         {

@@ -336,7 +336,6 @@ namespace Stateless.EditorTools
 
         public const string PlayerPrefabPath = "Assets/Prefabs/Player/Player.prefab";
         const string LiquidMesh = "Assets/Art/Kit/VFX/SM_LiquidBlob.fbx";
-        const string GasMesh = "Assets/Art/Kit/VFX/SM_GasPuff.fbx";
 
         public const string LiquidDomePath = "Assets/Art/Models/Generated/LiquidDome.asset";
 
@@ -444,24 +443,7 @@ namespace Stateless.EditorTools
             // Gas
             var gas = new GameObject("Visual_Gas");
             gas.transform.SetParent(root.transform, false);
-            var gasMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/M_PlayerGas.mat");
-            var puffMesh = LoadMesh(GasMesh);
-            float[] sizes = { 0.30f, 0.26f, 0.22f, 0.28f, 0.20f, 0.24f }; // PLAN 5.6: 0.20-0.30 (radius; mesh is 1 m across)
-            for (int i = 0; i < 6; i++)
-            {
-                var p = new GameObject("Puff" + i);
-                p.transform.SetParent(gas.transform, false);
-                float a = i * Mathf.PI * 2f / 6f;
-                p.transform.localPosition = new Vector3(Mathf.Cos(a) * 0.17f, 0.5f + ((i % 2) * 2 - 1) * 0.1f, Mathf.Sin(a) * 0.17f);
-                p.transform.localScale = Vector3.one * sizes[i] * 1.7f;
-                p.AddComponent<MeshFilter>().sharedMesh = puffMesh;
-                var r = p.AddComponent<MeshRenderer>();
-                r.sharedMaterial = gasMat;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
-            var gpv = gas.AddComponent<GasPuffVisual>();
-            WingAKit.SetValue(gpv, "bobAmplitude", 0.07f);
-            SetupMist(gas);
+            BuildGasCloud(gas);   // C13: Cloud pivot with Body / Wisps / Core / Motes / CoreLight (no puff meshes, no GasPuffVisual)
 
             var fx = new GameObject("FX");
             fx.transform.SetParent(root.transform, false);
@@ -617,31 +599,142 @@ namespace Stateless.EditorTools
             return ps;
         }
 
-        static void SetupMist(GameObject go)
+        /// <summary>
+        /// C13: the Gas cloud (CHARACTER_PLAN 2.5). Visual_Gas > Cloud (pivot at the cloud centre, y 0.5) > Body, Wisps, Core, Motes, CoreLight.
+        /// GasCloudVisual finds the children by name.
+        /// </summary>
+        static void BuildGasCloud(GameObject gas)
         {
-            var ps = go.AddComponent<ParticleSystem>();
-            var rend = go.GetComponent<ParticleSystemRenderer>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main;
-            main.duration = 1f; main.loop = true; main.playOnAwake = true;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 1.6f);
-            main.startSpeed = 0.15f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.7f, 1.2f); // spec 0.45-0.8; enlarged so soft billboards dominate the puff edges
-            main.startColor = Hex("#C2A6FF"); // spec tint #D9CCFF, pushed toward violet so overlaps do not blow out to white
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 160;
-            var em = ps.emission; em.rateOverTime = 40f;
-            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.3f;
-            sh.position = new Vector3(0f, 0.5f, 0f);
-            var col = ps.colorOverLifetime; col.enabled = true;
-            var g = new Gradient();
-            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.55f, 0.45f), new GradientAlphaKey(0f, 1f) });
-            col.color = g;
-            var inh = ps.inheritVelocity; inh.enabled = true; inh.mode = ParticleSystemInheritVelocityMode.Initial; inh.curve = 0.2f;
-            var noise = ps.noise; noise.enabled = true; noise.strength = 0.25f; noise.frequency = 0.6f; noise.scrollSpeed = 0.3f;
-            rend.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/M_Particle_Soft.mat");
+            const string M = "Assets/Art/Materials/";
+            var cloud = new GameObject("Cloud");
+            cloud.transform.SetParent(gas.transform, false);
+            cloud.transform.localPosition = new Vector3(0f, GasCloudVisual.CenterY, 0f);
+
+            var cloudMat = AssetDatabase.LoadAssetAtPath<Material>(M + "M_GasCloud.mat");
+            var coreMat = AssetDatabase.LoadAssetAtPath<Material>(M + "M_GasCore.mat");
+            var sparkMat = AssetDatabase.LoadAssetAtPath<Material>(M + "M_Particle_Spark.mat");
+            if (cloudMat == null || coreMat == null) throw new System.InvalidOperationException("M_GasCloud / M_GasCore missing: run VfxTextureBuilder.Build() first");
+
+            // ---- Body: local space, the soft violet mass ----
+            {
+                var go = new GameObject("Body"); go.transform.SetParent(cloud.transform, false);
+                var ps = go.AddComponent<ParticleSystem>();
+                var rend = go.GetComponent<ParticleSystemRenderer>();
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = ps.main;
+                main.duration = 1f; main.loop = true; main.playOnAwake = true;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 1.5f);
+                main.startSpeed = 0f;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.5f, 0.8f);
+                main.startColor = Color.white;
+                main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+                main.simulationSpace = ParticleSystemSimulationSpace.Local;
+                main.maxParticles = 40;
+                var em = ps.emission; em.rateOverTime = 20f;
+                var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.34f; sh.position = new Vector3(0f, 0f, 0f);
+                sh.scale = new Vector3(1f, 0.7f, 1f);   // flattened so the lowest puffs do not slice into the floor (hard depth edge)
+                var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.Local;
+                vel.x = 0f; vel.y = 0f; vel.z = 0f;
+                vel.orbitalY = 0.9f; vel.radial = -0.05f;
+                var noise = ps.noise; noise.enabled = true; noise.scrollSpeed = 0.4f;
+                noise.strength = 0.2f; noise.frequency = 1.1f;   // spec 0.18 / 0.5: at 0.5 the whole cloud drifted off the core as one lump
+                var rot = ps.rotationOverLifetime; rot.enabled = true;
+                rot.z = new ParticleSystem.MinMaxCurve(-25f * Mathf.Deg2Rad, 25f * Mathf.Deg2Rad);
+                var sz = ps.sizeOverLifetime; sz.enabled = true;
+                sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.8f, 1f, 1.1f));
+                var col = ps.colorOverLifetime; col.enabled = true;
+                var g = new Gradient();
+                g.SetKeys(new[] { new GradientColorKey(Hex("#CDB8FF"), 0f), new GradientColorKey(Hex("#A57BFF"), 1f) },
+                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.42f, 0.2f), new GradientAlphaKey(0.42f, 0.7f), new GradientAlphaKey(0f, 1f) });
+                col.color = g;
+                var tsa = ps.textureSheetAnimation; tsa.enabled = true;
+                tsa.numTilesX = 2; tsa.numTilesY = 2; tsa.animation = ParticleSystemAnimationType.WholeSheet;
+                tsa.frameOverTime = 0f; tsa.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f); tsa.cycleCount = 1;
+                rend.sharedMaterial = cloudMat;
+                rend.renderMode = ParticleSystemRenderMode.Billboard;
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                rend.receiveShadows = false;
+            }
+
+            // ---- Wisps: world space trail ----
+            {
+                var go = new GameObject("Wisps"); go.transform.SetParent(cloud.transform, false);
+                var ps = go.AddComponent<ParticleSystem>();
+                var rend = go.GetComponent<ParticleSystemRenderer>();
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = ps.main;
+                main.duration = 1f; main.loop = true; main.playOnAwake = true;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 0.9f);
+                main.startSpeed = 0.1f;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.40f, 0.70f);   // spec 0.30-0.50: bigger so the trail smears instead of reading as dots
+                main.startColor = Color.white;
+                main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.maxParticles = 40;
+                var em = ps.emission; em.rateOverTime = 6f; em.rateOverDistance = 8f;   // spec 5 per metre; denser so the puffs overlap
+                var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.25f; sh.position = new Vector3(0f, -0.1f, 0f);
+                var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+                vel.x = 0f; vel.y = 0.25f; vel.z = 0f;
+                var col = ps.colorOverLifetime; col.enabled = true;
+                var g = new Gradient();
+                g.SetKeys(new[] { new GradientColorKey(Hex("#D9CCFF"), 0f), new GradientColorKey(Hex("#B68CFF"), 1f) },
+                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.30f, 0.25f), new GradientAlphaKey(0f, 1f) });
+                col.color = g;
+                var sz = ps.sizeOverLifetime; sz.enabled = true;
+                sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.9f, 1f, 1.7f));
+                var tsa = ps.textureSheetAnimation; tsa.enabled = true;
+                tsa.numTilesX = 2; tsa.numTilesY = 2; tsa.animation = ParticleSystemAnimationType.WholeSheet;
+                tsa.frameOverTime = 0f; tsa.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f); tsa.cycleCount = 1;
+                rend.sharedMaterial = cloudMat;
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                rend.receiveShadows = false;
+            }
+
+            // ---- Core: additive billboard quad (GasCloudVisual billboards it per camera and pulses it) ----
+            {
+                var go = new GameObject("Core"); go.transform.SetParent(cloud.transform, false);
+                go.transform.localScale = Vector3.one * 0.5f;
+                go.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = coreMat;
+                mr.sortingOrder = 1;   // draws after the body puffs (the material queue offset is reset by URP on import); C16 eyes must use sortingOrder >= 2
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+
+            // ---- Motes: tiny orbiting sparks ----
+            {
+                var go = new GameObject("Motes"); go.transform.SetParent(cloud.transform, false);
+                var ps = go.AddComponent<ParticleSystem>();
+                var rend = go.GetComponent<ParticleSystemRenderer>();
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = ps.main;
+                main.duration = 1f; main.loop = true; main.playOnAwake = true;
+                main.startLifetime = 1f; main.startSpeed = 0f;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.08f);
+                main.startColor = Color.white;
+                main.simulationSpace = ParticleSystemSimulationSpace.Local;
+                main.maxParticles = 10;
+                var em = ps.emission; em.rateOverTime = 8f;
+                var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.22f; sh.radiusThickness = 0f;
+                var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.Local;
+                vel.x = 0f; vel.y = 0f; vel.z = 0f; vel.orbitalY = 3f;
+                var col = ps.colorOverLifetime; col.enabled = true;
+                var g = new Gradient();
+                g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+                col.color = g;
+                rend.sharedMaterial = sparkMat;
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                rend.receiveShadows = false;
+            }
+
+            // ---- CoreLight ----
+            {
+                var go = new GameObject("CoreLight"); go.transform.SetParent(cloud.transform, false);
+                var l = go.AddComponent<Light>();
+                l.type = LightType.Point; l.color = Hex("#B68CFF"); l.intensity = 1.4f; l.range = 2.6f; l.shadows = LightShadows.None;
+            }
         }
 
         public static Bounds RendererBounds(GameObject go)

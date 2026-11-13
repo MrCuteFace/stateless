@@ -79,7 +79,7 @@ namespace Stateless.Tests
             p = pl.transform.position;
             Game(cam, p); Shot(cam, "T16_state_gas");
             Close(cam, p); Shot(cam, "T16_close_gas");
-            var mist = pl.transform.Find("Visual_Gas").GetComponent<ParticleSystem>();
+            var mist = pl.transform.Find("Visual_Gas/Cloud/Body").GetComponent<ParticleSystem>();
             var ps = new ParticleSystem.Particle[200]; int n = mist.GetParticles(ps); Vector3 mn = new Vector3(9e9f,9e9f,9e9f), mx = -mn;
             for (int i = 0; i < n; i++) { mn = Vector3.Min(mn, ps[i].position); mx = Vector3.Max(mx, ps[i].position); }
             Debug.Log("[T16] mist n=" + n + " min " + mn + " max " + mx + " player " + pl.transform.position);

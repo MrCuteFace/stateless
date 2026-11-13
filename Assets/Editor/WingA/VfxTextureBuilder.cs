@@ -26,6 +26,7 @@ namespace Stateless.EditorTools
             WritePng("T_Ring", Ring);
             WritePng("T_Streak", Streak);
             WritePng("T_Spark", Spark);
+            WriteCloudPuff();
             AssetDatabase.Refresh();
 
             // Material name, texture name, additive
@@ -34,9 +35,18 @@ namespace Stateless.EditorTools
             BuildMaterial("M_Particle_Streak", "T_Streak", true);
             BuildMaterial("M_Particle_Spark", "T_Spark", true);
 
+            // C13: gas cloud materials. M_GasCloud = alpha-blended cloud puffs, M_GasCore = additive HDR core glow.
+            BuildMaterial("M_GasCloud", "T_CloudPuff", false);
+            BuildMaterial("M_GasCore", "T_SoftCircle", true, new Color(0.85f, 0.72f, 1f) * 1.25f, 3010);   // spec #E9DCFF x 2.2 blew out to a white lamp under bloom; violet-white x 1.25, drawn after the body
+
+            AssetDatabase.SaveAssets();
+            // The URP particle shader resets the custom queue on import; set it last: the core draws after the cloud body.
+            var core = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialFolder}/M_GasCore.mat");
+            core.renderQueue = 3010;
+            EditorUtility.SetDirty(core);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            return 4;
+            return 6;
         }
 
         // ---- Textures -------------------------------------------------------------------
@@ -76,6 +86,87 @@ namespace Stateless.EditorTools
             importer.isReadable = false;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.maxTextureSize = Size;
+            importer.SaveAndReimport();
+        }
+
+        // ---- C13: T_CloudPuff ------------------------------------------------------------
+
+        // 512 x 512 atlas of four 256 x 256 puffs: white RGB, alpha = softcircle(r)^1.5 x (0.55 + 0.45 x fbm(uv x 3 + seed)), four seeds.
+        const int PuffCell = 256;
+
+        static float Hash2(int x, int y, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)(x * 374761393 + y * 668265263 + seed * 1442695041);
+                h = (h ^ (h >> 13)) * 1274126177u;
+                h ^= h >> 16;
+                return (h & 0xFFFFFF) / (float)0x1000000;
+            }
+        }
+
+        static float ValueNoise(float x, float y, int seed)
+        {
+            int xi = Mathf.FloorToInt(x), yi = Mathf.FloorToInt(y);
+            float fx = x - xi, fy = y - yi;
+            fx = fx * fx * (3f - 2f * fx); fy = fy * fy * (3f - 2f * fy);
+            float a = Hash2(xi, yi, seed), b = Hash2(xi + 1, yi, seed), c = Hash2(xi, yi + 1, seed), d = Hash2(xi + 1, yi + 1, seed);
+            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+        }
+
+        static float Fbm(float x, float y, int seed)
+        {
+            float sum = 0f, amp = 0.5f, norm = 0f;
+            for (int o = 0; o < 4; o++)
+            {
+                sum += amp * ValueNoise(x, y, seed + o * 17);
+                norm += amp;
+                x *= 2.03f; y *= 2.03f; amp *= 0.5f;
+            }
+            return sum / norm;
+        }
+
+        static void WriteCloudPuff()
+        {
+            int size = PuffCell * 2;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color[size * size];
+            for (int cellY = 0; cellY < 2; cellY++)
+                for (int cellX = 0; cellX < 2; cellX++)
+                {
+                    int seed = 11 + cellX * 3 + cellY * 7;
+                    for (int y = 0; y < PuffCell; y++)
+                        for (int x = 0; x < PuffCell; x++)
+                        {
+                            float u = (x + 0.5f) / PuffCell * 2f - 1f;
+                            float v = (y + 0.5f) / PuffCell * 2f - 1f;
+                            float r = Mathf.Sqrt(u * u + v * v);
+                            float soft = Mathf.Pow(Mathf.Clamp01(1f - r), 1.5f);
+                            float n = Fbm((u * 0.5f + 0.5f) * 3f + seed * 1.7f, (v * 0.5f + 0.5f) * 3f + seed * 0.9f, seed);
+                            // fbm is centred near 0.5 with a narrow spread; stretch it so the puffs read as billows rather than a soft disc
+                            n = Mathf.Clamp01((n - 0.5f) * 2.2f + 0.5f);
+                            float a = Mathf.Clamp01(soft * (0.55f + 0.45f * n));
+                            px[(cellY * PuffCell + y) * size + cellX * PuffCell + x] = new Color(1f, 1f, 1f, a);
+                        }
+                }
+            tex.SetPixels(px);
+            tex.Apply();
+            byte[] png = tex.EncodeToPNG();
+            Object.DestroyImmediate(tex);
+
+            string assetPath = $"{TextureFolder}/T_CloudPuff.png";
+            File.WriteAllBytes(Path.GetFullPath(assetPath), png);
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(assetPath);
+            importer.textureType = TextureImporterType.Default;
+            importer.alphaSource = TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.mipmapEnabled = false;
+            importer.isReadable = false;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.maxTextureSize = size;
             importer.SaveAndReimport();
         }
 
@@ -120,7 +211,7 @@ namespace Stateless.EditorTools
 
         // ---- Materials ------------------------------------------------------------------
 
-        static void BuildMaterial(string matName, string texName, bool additive)
+        static void BuildMaterial(string matName, string texName, bool additive, Color? color = null, int queue = (int)RenderQueue.Transparent)
         {
             Shader shader = Shader.Find(ParticleShader);
             if (shader == null) throw new System.InvalidOperationException($"Shader not found: {ParticleShader}");
@@ -141,14 +232,15 @@ namespace Stateless.EditorTools
             if (tex == null) throw new System.InvalidOperationException($"Missing texture {texName}");
 
             mat.SetTexture("_BaseMap", tex);
-            mat.SetColor("_BaseColor", Color.white);
-            if (mat.HasProperty("_Color")) mat.SetColor("_Color", Color.white);
+            Color col = color ?? Color.white;
+            mat.SetColor("_BaseColor", col);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", col);
 
             mat.SetFloat("_Surface", 1f);
             mat.SetFloat("_ZWrite", 0f);
             mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             mat.SetOverrideTag("RenderType", "Transparent");
-            mat.renderQueue = (int)RenderQueue.Transparent;
+            mat.renderQueue = queue;
 
             if (additive)
             {
