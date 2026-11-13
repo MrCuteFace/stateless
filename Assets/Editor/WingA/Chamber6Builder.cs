@@ -66,6 +66,7 @@ namespace Stateless.EditorTools
 
             WingAKit.PlaceSign(root.transform, "SM_Sign_WingB", "Sign_WingB", new Vector3(0f, 2.2f, -5.74f));
 
+            ChamberDressing.Apply(root, 5);
             WingAKit.SavePrefab(root, PrefabPath);
             AssetDatabase.SaveAssets();
             Debug.Log("[Chamber6Builder] built " + PrefabPath);

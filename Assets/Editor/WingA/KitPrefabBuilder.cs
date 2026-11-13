@@ -64,5 +64,65 @@ namespace Stateless.EditorTools
             AssetDatabase.Refresh();
             Debug.Log("[KitPrefabBuilder] structure prefabs built");
         }
+
+        // ---- T33: props -------------------------------------------------------------------------------
+        const string PropFbxDir = "Assets/Art/Kit/Props/";
+
+        // name, floor-standing (gets a BoxCollider on layer Environment), has practical Point light
+        static readonly (string fbx, string prefab, bool collider, bool light)[] Props =
+        {
+            ("SM_WallLight", "WallLight", false, true),
+            ("SM_Pipe_2m", "Pipe_2m", false, false),
+            ("SM_Pipe_Elbow", "Pipe_Elbow", false, false),
+            ("SM_Pipe_Bracket", "Pipe_Bracket", false, false),
+            ("SM_CableTray_2m", "CableTray_2m", false, false),
+            ("SM_Console", "Console", true, false),
+            ("SM_Canister", "Canister", true, false),
+            ("SM_Locker", "Locker", true, false),
+            ("SM_Barrier", "Barrier", true, false),
+            ("SM_HazardStripe_2m", "HazardStripe_2m", false, false),
+        };
+
+        [MenuItem("Stateless/Build/Prop Prefabs")]
+        public static void BuildProps()
+        {
+            Directory.CreateDirectory(OutDir.TrimEnd('/'));
+            int envLayer = LayerMask.NameToLayer("Environment");
+            foreach (var (fbxName, prefab, collider, light) in Props)
+            {
+                var src = AssetDatabase.LoadAssetAtPath<GameObject>(PropFbxDir + fbxName + ".fbx");
+                if (src == null) { Debug.LogError("[KitPrefabBuilder] missing prop " + fbxName); continue; }
+                var mf = src.GetComponentInChildren<MeshFilter>();
+                var mr = src.GetComponentInChildren<MeshRenderer>();
+                if (mf == null || mr == null) { Debug.LogError("[KitPrefabBuilder] no mesh in " + fbxName); continue; }
+
+                var go = new GameObject(prefab) { layer = envLayer };
+                go.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
+                var r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterials = mr.sharedMaterials;
+                if (prefab == "HazardStripe_2m") r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (collider)
+                {
+                    var bc = go.AddComponent<BoxCollider>();
+                    bc.center = mf.sharedMesh.bounds.center;
+                    bc.size = mf.sharedMesh.bounds.size;
+                }
+                if (light)
+                {
+                    var lg = new GameObject("PracticalLight") { layer = envLayer };
+                    lg.transform.SetParent(go.transform, false);
+                    lg.transform.localPosition = new Vector3(0f, 0f, 0.5f);
+                    var l = lg.AddComponent<Light>();
+                    l.type = LightType.Point;
+                    ColorUtility.TryParseHtmlString("#FFF2D6", out var c);
+                    l.color = c; l.intensity = 2.5f; l.range = 7f; l.shadows = LightShadows.None;
+                }
+                PrefabUtility.SaveAsPrefabAsset(go, OutDir + prefab + ".prefab");
+                Object.DestroyImmediate(go);
+            }
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[KitPrefabBuilder] prop prefabs built");
+        }
     }
 }

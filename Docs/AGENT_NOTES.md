@@ -55,3 +55,4 @@
 - T32 ✓ HUD (HudBuilder, StateHud, uGUI overlay), suite 61/61. Overlay UI capture: ScreenCapture.CaptureScreenshotAsTexture. `test status` can return stale "completed" — check duration changes.
   - KNOWN TEST ISSUE (fix in T35): loading Wing_A mid-suite breaks later fixtures (order-dependent); currently dodged by naming fixture WingAHudTests to sort last. Proper fix: tests that load Wing_A must unload it / restore an empty scene in TearDown.
   - LEAD PUNCH LIST: (j) HUD inactive chip alpha 0.35 → 0.5 for legibility.
+- T33 ✓ Dressing (ChamberDressing.Apply, prop prefabs), suite 62/62. M_Screen dimmed. LEAD: approved — chambers now read as a lived-in lab.

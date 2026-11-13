@@ -62,7 +62,7 @@ namespace Stateless.EditorTools
             Em("M_Electric",     "#FFE14A", 0f,   0.5f,  "#FFE14A", 4.0f),
             Black("M_SignalOff", "#3B4350", 0f, 0.4f),
             Em("M_LightWarm",    "#FFF2D6", 0f,   0.5f,  "#FFF2D6", 4.0f),
-            Em("M_Screen",       "#0F2A33", 0f,   0.8f,  "#25C8F2", 1.5f),
+            Em("M_Screen",       "#0F2A33", 0f,   0.8f,  "#2A8AA0", 0.35f),
             Lit("M_RobotShell",  "#F2F2F7", 0.1f, 0.7f),
             Lit("M_RobotJoint",  "#3A3560", 0.4f, 0.5f),
             Em("M_RobotVisor",   "#0B1020", 0f,   0.9f,  "#39E6FF", 3.0f),

@@ -89,6 +89,7 @@ namespace Stateless.EditorTools
             WingAKit.Cable(root.transform, "Cable_5C", socket,
                 new Vector2(-1.6f, -7.9f), new Vector2(-1.6f, -9.0f));
 
+            ChamberDressing.Apply(root, 4);
             WingAKit.SavePrefab(root, PrefabPath);
             AssetDatabase.SaveAssets();
             Debug.Log("[Chamber5Builder] built " + PrefabPath);
