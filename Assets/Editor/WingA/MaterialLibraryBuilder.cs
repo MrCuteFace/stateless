@@ -67,7 +67,7 @@ namespace Stateless.EditorTools
             Lit("M_RobotJoint",  "#3A3560", 0.4f, 0.5f),
             Em("M_RobotVisor",   "#0B1020", 0f,   0.9f,  "#39E6FF", 3.0f),
             new Spec { Name = "M_PlayerLiquid", Hex = "#25C8F2", Alpha = 0.78f, Metallic = 0f, Smoothness = 0.95f, EmissionHex = "#0E6F8F", EmissionIntensity = 0.6f, EmissionEnabled = true, Transparent = true },
-            new Spec { Name = "M_PlayerGas",    Hex = "#D9CCFF", Alpha = 0.35f, Metallic = 0f, Smoothness = 0.2f,  EmissionHex = "#B68CFF", EmissionIntensity = 0.8f, EmissionEnabled = true, Transparent = true },
+            new Spec { Name = "M_PlayerGas",    Hex = "#D9CCFF", Alpha = 0.18f, Metallic = 0f, Smoothness = 0.2f,  EmissionHex = "#B68CFF", EmissionIntensity = 0.4f, EmissionEnabled = true, Transparent = true },
             new Spec { Name = "M_Void", Hex = "#0C1016", Alpha = 1f, Unlit = true },
             // Non-table extras from section 2 / T05 steps.
             Lit("M_Robot", "#FFFFFF", 0f, 0.5f),

@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 using Stateless.Player;
+using Stateless.FX;
 
 namespace Stateless.EditorTools
 {
@@ -174,6 +175,142 @@ namespace Stateless.EditorTools
             PrefabUtility.SaveAsPrefabAsset(root, VisualPrefab);
             Object.DestroyImmediate(root);
             AssetDatabase.SaveAssets();
+        }
+
+        public const string PlayerPrefabPath = "Assets/Prefabs/Player/Player.prefab";
+        const string LiquidMesh = "Assets/Art/Kit/VFX/SM_LiquidBlob.fbx";
+        const string GasMesh = "Assets/Art/Kit/VFX/SM_GasPuff.fbx";
+
+        static Mesh LoadMesh(string fbx)
+        {
+            return AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<Mesh>().First();
+        }
+
+        static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
+
+        [MenuItem("Stateless/Build/Player Prefab")]
+        public static void BuildPlayer()
+        {
+            System.IO.Directory.CreateDirectory("Assets/Prefabs/Player");
+            var root = new GameObject("Player");
+            root.layer = 6;
+            root.tag = "Player";
+            root.AddComponent<Rigidbody>();
+            root.AddComponent<CapsuleCollider>();
+            var sm = root.AddComponent<PlayerStateMachine>();
+            root.AddComponent<PlayerMotor>();
+            var carry = root.AddComponent<PlayerCarry>();
+            root.AddComponent<PlayerRespawn>();
+
+            // Tuning = PlayerStateMachine code defaults, except liquid radius 0.30 / height 0.60.
+            var so = new SerializedObject(sm);
+            so.FindProperty("liquid.colliderRadius").floatValue = 0.30f;
+            so.FindProperty("liquid.colliderHeight").floatValue = 0.60f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var cso = new SerializedObject(carry);
+            cso.FindProperty("liquidHeightOffset").floatValue = 0.35f;
+            cso.ApplyModifiedPropertiesWithoutUndo();
+
+            // Solid
+            var solid = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(VisualPrefab));
+            solid.name = "Visual_Solid";
+            solid.transform.SetParent(root.transform, false);
+
+            // Liquid
+            var liquid = new GameObject("Visual_Liquid");
+            liquid.transform.SetParent(root.transform, false);
+            var blob = new GameObject("Blob");
+            blob.transform.SetParent(liquid.transform, false);
+            blob.AddComponent<MeshFilter>().sharedMesh = LoadMesh(LiquidMesh);
+            var br = blob.AddComponent<MeshRenderer>();
+            br.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/M_PlayerLiquid.mat");
+            br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var lv = liquid.AddComponent<LiquidVisual>();
+            WingAKit.SetRef(lv, "blob", blob.transform);
+            SetupDrips(liquid);
+
+            // Gas
+            var gas = new GameObject("Visual_Gas");
+            gas.transform.SetParent(root.transform, false);
+            var gasMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/M_PlayerGas.mat");
+            var puffMesh = LoadMesh(GasMesh);
+            float[] sizes = { 0.30f, 0.26f, 0.22f, 0.28f, 0.20f, 0.24f }; // PLAN 5.6: 0.20-0.30 (radius; mesh is 1 m across)
+            for (int i = 0; i < 6; i++)
+            {
+                var p = new GameObject("Puff" + i);
+                p.transform.SetParent(gas.transform, false);
+                float a = i * Mathf.PI * 2f / 6f;
+                p.transform.localPosition = new Vector3(Mathf.Cos(a) * 0.17f, 0.5f + ((i % 2) * 2 - 1) * 0.1f, Mathf.Sin(a) * 0.17f);
+                p.transform.localScale = Vector3.one * sizes[i] * 1.7f;
+                p.AddComponent<MeshFilter>().sharedMesh = puffMesh;
+                var r = p.AddComponent<MeshRenderer>();
+                r.sharedMaterial = gasMat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            var gpv = gas.AddComponent<GasPuffVisual>();
+            WingAKit.SetValue(gpv, "bobAmplitude", 0.07f);
+            SetupMist(gas);
+
+            var fx = new GameObject("FX");
+            fx.transform.SetParent(root.transform, false);
+
+            WingAKit.SetRef(sm, "visualSolid", solid);
+            WingAKit.SetRef(sm, "visualLiquid", liquid);
+            WingAKit.SetRef(sm, "visualGas", gas);
+
+            PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
+            Object.DestroyImmediate(root);
+            AssetDatabase.SaveAssets();
+        }
+
+        static void SetupDrips(GameObject go)
+        {
+            var ps = go.AddComponent<ParticleSystem>();
+            var rend = go.GetComponent<ParticleSystemRenderer>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.duration = 1f; main.loop = true; main.playOnAwake = true;
+            main.startLifetime = 0.5f;
+            main.startSpeed = 0.15f;
+            main.startSize = 0.16f;
+            var c = Hex("#25C8F2"); c.a = 0.8f;
+            main.startColor = c;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 200;
+            var em = ps.emission; em.rateOverTime = 0f; em.rateOverDistance = 6f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Circle; sh.radius = 0.25f;
+            sh.position = new Vector3(0f, 0.02f, 0f); sh.rotation = new Vector3(-90f, 0f, 0f);
+            var sol = ps.sizeOverLifetime; sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 1), new Keyframe(1, 0)));
+            rend.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+            rend.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/M_Particle_Soft.mat");
+        }
+
+        static void SetupMist(GameObject go)
+        {
+            var ps = go.AddComponent<ParticleSystem>();
+            var rend = go.GetComponent<ParticleSystemRenderer>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.duration = 1f; main.loop = true; main.playOnAwake = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 1.6f);
+            main.startSpeed = 0.15f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.7f, 1.2f); // spec 0.45-0.8; enlarged so soft billboards dominate the puff edges
+            main.startColor = Hex("#C2A6FF"); // spec tint #D9CCFF, pushed toward violet so overlaps do not blow out to white
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 160;
+            var em = ps.emission; em.rateOverTime = 40f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.3f;
+            sh.position = new Vector3(0f, 0.5f, 0f);
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.55f, 0.45f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            var inh = ps.inheritVelocity; inh.enabled = true; inh.mode = ParticleSystemInheritVelocityMode.Initial; inh.curve = 0.2f;
+            var noise = ps.noise; noise.enabled = true; noise.strength = 0.25f; noise.frequency = 0.6f; noise.scrollSpeed = 0.3f;
+            rend.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/M_Particle_Soft.mat");
         }
 
         public static Bounds RendererBounds(GameObject go)

@@ -28,3 +28,5 @@
 - T14 ✓ PlayerRobot_Wing.controller via PlayerBuilder.BuildController() (ALWAYS run BuildSolidVisual() after — new GUID). Visual snaps to real floor on landing. 9/9 tests.
   - LEAD PUNCH LIST (for T37 unless fixed earlier): (a) PickUp plays ~3.8 s → trim clip (start/end frames) so pickup completes in ≤1.0 s; (b) push pose in T14_anim_push doesn't show hands on crate — verify/adjust Push clip timing/IK; (c) carry-hold pose + hand IK untested.
 - T15 ✓ T_SoftCircle/Ring/Streak/Spark + M_Particle_* (VfxTextureBuilder.Build()).
+- T16 ✓ Player.prefab (PlayerBuilder.BuildPlayer), LiquidVisual, minimal PlayerRespawn (T19 must route to ChamberManager). Don't add non-puff children under Visual_Gas.
+  - LEAD PUNCH LIST: (d) Gas puff spheres show hard edges ("soap bubbles") — soften (fresnel-fade / fewer opaque edges / rely more on mist particles); (e) Solid idle shows odd mid-stride pose ~1 s after spawn — check idle blend.
