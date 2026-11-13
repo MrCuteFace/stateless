@@ -66,3 +66,4 @@
 ## Character milestone (Docs/CHARACTER_PLAN.md) log
 - C03 ✓ Robot_Rigged.fbx (23 bones, 1.65 m, robot_rig.blend is the source). Arm joints at z 1.037. Eye bones EyeL/EyeR non-deform at (±0.091,−0.195,1.444) Blender coords. Keep crouch depth < 0.35 m. LEAD WATCH: shoulder-top slivers when arms lowered — evaluate at gameplay distance in C10; fix weights if visible.
 - C06 ✓ texture_0_noeyes.png (dark visor #0E2F50), robot_eye_anchors.json; eye centres within 0.015 m of C03 bones (no offset needed in C16).
+- C11 ✓ Robot@Morph_Melt/Puff/Rise/Condense (10 frames) + Carry_Hold (2) in Assets/Animations/Robot; build_robot_clips.py runs twice (2nd with STAGE='export'). Carry hand targets (±0.14,−0.25,0.985). Blender re-import shows 1–10 offset; C12 must check clip length/first frame in Unity. Lead approved strips.
