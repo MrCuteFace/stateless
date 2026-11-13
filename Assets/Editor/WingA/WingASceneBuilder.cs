@@ -79,6 +79,10 @@ namespace Stateless.EditorTools
             mso.FindProperty("player").objectReferenceValue = player.GetComponent<Stateless.Player.PlayerStateMachine>();
             mso.ApplyModifiedPropertiesWithoutUndo();
 
+            HudBuilder.Build();
+            var hud = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HudBuilder.PrefabPath));
+            hud.name = "HUD";
+
             LightingBuilder.ApplySceneSettings();
             EditorSceneManager.SaveScene(scene, ScenePath);
 

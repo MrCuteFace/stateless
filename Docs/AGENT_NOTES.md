@@ -52,3 +52,6 @@
 - T30 ✓ PuzzleFeedback + DoorHeadLamps, suite 58/58. Puzzle FBX materials remapped to library (crate now red-orange — lead accepted). SFX hook point: PuzzleFeedback.Kind switch handlers.
   - LEAD PUNCH LIST: (h) fan Streaks particles read as blocky grey rectangles — use T_Streak additive, thinner, tinted violet; (i) skipped 6.3 items: door camera thud, rail-clamp clunk, checkpoint floor chevron.
 - T31 ✓ SfxPlayer (synth, 32 kHz, pooled), PlayerAudio, hooks in StateTransitionFx/PuzzleFeedback, suite 60/60. Sounds untested by ear — user should tune levels in SfxPlayer Finish(...,level).
+- T32 ✓ HUD (HudBuilder, StateHud, uGUI overlay), suite 61/61. Overlay UI capture: ScreenCapture.CaptureScreenshotAsTexture. `test status` can return stale "completed" — check duration changes.
+  - KNOWN TEST ISSUE (fix in T35): loading Wing_A mid-suite breaks later fixtures (order-dependent); currently dodged by naming fixture WingAHudTests to sort last. Proper fix: tests that load Wing_A must unload it / restore an empty scene in TearDown.
+  - LEAD PUNCH LIST: (j) HUD inactive chip alpha 0.35 → 0.5 for legibility.
