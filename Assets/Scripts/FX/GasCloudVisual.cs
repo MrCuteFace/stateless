@@ -25,6 +25,11 @@ namespace Stateless.FX
         private MaterialPropertyBlock _mpb;
 
         private bool _inited, _needsWarm;
+        private float _bodyRadial, _motesRadial;
+        private ParticleSystem.Particle[] _buf = new ParticleSystem.Particle[256];
+        private const float ImplodeMaxLife = 0.22f;   // C14: while imploding no particle outlives 220 ms
+        // C15: the authored violet of the puffs (colour-over-lifetime #CDB8FF -> #A57BFF, wisps #D9CCFF -> #B68CFF, averaged). The tint is converted to a multiplier of this base.
+        private static readonly Color AuthoredViolet = new Color(0.73f, 0.60f, 1f);
         private float _bodyRate, _wispsRate, _wispsDist, _motesRate, _bodyOrbit, _motesOrbit, _lightBase;
         private Vector3 _bodyShapePos, _wispShapePos;
         private Color _coreBase = Color.white;
@@ -58,7 +63,7 @@ namespace Stateless.FX
             if (_body != null)
             {
                 _bodyRate = _body.emission.rateOverTime.constant;
-                _bodyOrbit = _body.velocityOverLifetime.orbitalY.constant;
+                _bodyOrbit = _body.velocityOverLifetime.orbitalY.constant; _bodyRadial = _body.velocityOverLifetime.radial.constant;
                 _bodyShapePos = _body.shape.position;
             }
             if (_wisps != null)
@@ -70,7 +75,7 @@ namespace Stateless.FX
             if (_motes != null)
             {
                 _motesRate = _motes.emission.rateOverTime.constant;
-                _motesOrbit = _motes.velocityOverLifetime.orbitalY.constant;
+                _motesOrbit = _motes.velocityOverLifetime.orbitalY.constant; _motesRadial = _motes.velocityOverLifetime.radial.constant;
             }
             if (_light != null) _lightBase = _light.intensity;
             if (_coreR != null && _coreR.sharedMaterial != null) _coreBase = _coreR.sharedMaterial.GetColor(BaseColorId);
@@ -145,6 +150,7 @@ namespace Stateless.FX
             {
                 var em = _body.emission; em.rateOverTime = _bodyRate * d;
                 var vel = _body.velocityOverLifetime; vel.orbitalY = _bodyOrbit * p.swirl;
+                vel.radial = _bodyRadial - 3f * Mathf.Max(0f, p.swirl - 1f);   // C14 (plan 14): pulled into the chest point while swirl > 1
             }
             if (_wisps != null)
             {
@@ -154,9 +160,13 @@ namespace Stateless.FX
             {
                 var em = _motes.emission; em.rateOverTime = _motesRate * d;
                 var vel = _motes.velocityOverLifetime; vel.orbitalY = _motesOrbit * p.swirl;
+                vel.radial = _motesRadial - 3f * Mathf.Max(0f, p.swirl - 1f);
             }
             // Tint: lerp white (the authored violet) toward the pose tint; density above 1 brightens, below 1 fades.
-            Color tint = Color.Lerp(Color.white, p.tint, Mathf.Clamp01(p.tintAmount));
+            // C15: the MPB colour MULTIPLIES the violet over-lifetime colour, so a cyan tint went dark (violet x cyan). The tint is now a per-channel
+            // multiplier chosen so that (authored violet x multiplier) lands on the tint itself at amount 1: violet cloud -> cyan, not mud.
+            Color target = Color.Lerp(AuthoredViolet, p.tint, Mathf.Clamp01(p.tintAmount));
+            Color tint = new Color(Mathf.Clamp(target.r / AuthoredViolet.r, 0f, 2f), Mathf.Clamp(target.g / AuthoredViolet.g, 0f, 2f), Mathf.Clamp(target.b / AuthoredViolet.b, 0f, 2f));
             float bright = 1f + Mathf.Clamp(d - 1f, 0f, 0.35f);
             var c = new Color(tint.r * bright, tint.g * bright, tint.b * bright, sat);
             Write(_bodyR, c);
@@ -216,6 +226,8 @@ namespace Stateless.FX
                 var em = _wisps.emission; em.rateOverTime = _wispsRate * d * (1f + _rise);
             }
 
+            if (p.swirl > 1.02f) { ClampLife(_body); ClampLife(_wisps); ClampLife(_motes); }
+
             // Core: pulse +-12 % at 1.3 Hz, intensity x core.
             if (_core != null && _coreR != null)
             {
@@ -227,6 +239,20 @@ namespace Stateless.FX
                 _coreR.SetPropertyBlock(_mpb);
                 _coreR.enabled = ci > 0.002f;
             }
+        }
+
+        /// <summary>C14: while the cloud implodes, cap every live particle's remaining lifetime (it only ever shrinks, so nothing outlives 220 ms).</summary>
+        private void ClampLife(ParticleSystem ps)
+        {
+            if (ps == null) return;
+            int n = ps.particleCount;
+            if (n == 0) return;
+            if (_buf.Length < n) _buf = new ParticleSystem.Particle[n + 64];
+            int got = ps.GetParticles(_buf);
+            bool dirty = false;
+            for (int i = 0; i < got; i++)
+                if (_buf[i].remainingLifetime > ImplodeMaxLife) { _buf[i].remainingLifetime = ImplodeMaxLife; dirty = true; }
+            if (dirty) ps.SetParticles(_buf, got);
         }
 
         /// <summary>Total live particles under this visual (budget check: 90).</summary>

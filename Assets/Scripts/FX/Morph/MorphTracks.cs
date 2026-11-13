@@ -156,7 +156,7 @@ namespace Stateless.FX
         {
             public MatterState from, to;
             // robot
-            public Ch rDissolve, rSag, rPuff, rTintA, rEdgeW; public V3 rScale; public float rAxis; public Color rTint, rEdge; public float rEdgeMul = 4f;
+            public Ch rDissolve, rSag, rPuff, rTintA, rEdgeW, rEdgeMix; public V3 rScale; public float rAxis; public Color rTint, rEdge, rEdge2; public float rEdgeMul = 4f;
             // blob
             public Ch bAlpha, bLift, bBoil, bEvap, bTintA; public V3 bScale; public Color bTint;
             // cloud
@@ -232,7 +232,9 @@ namespace Stateless.FX
                 bScale = new V3(u3(0, 1), s3(70, 0.62f, 1.90f, 0.62f, E.EO), s3(150, 0.55f, 2.60f, 0.55f), s3(260, 0.40f, 0.30f, 0.40f)),
                 bAlpha = new Ch(k(150, 1), k(260, 0)),
                 rDissolve = new Ch(k(70, 1), k(220, 0)), rAxis = -1f, rSag = new Ch(k(70, 0.35f), k(200, 0)),
-                rTintA = new Ch(k(70, 0.8f), k(220, 0.15f), k(300, 0)), rTint = Cyan, rEdge = Orange, rEdgeMul = 4f, rEdgeW = new Ch(k(0, 0.08f)),
+                rTintA = new Ch(k(70, 0.8f), k(220, 0.15f), k(300, 0)), rTint = Cyan, rEdge = Cyan, rEdge2 = Orange,
+                // C15 (lead review C09): edge x4 -> x2 and cyan for the first half (orange only from ~145 ms on), so the head no longer leaves a pale yellow-white scrap.
+                rEdgeMix = new Ch(k(70, 0), k(110, 0), k(180, 1)), rEdgeMul = 2f, rEdgeW = new Ch(k(0, 0.08f)),
                 rScale = new V3(s3(70, 0.85f, 1.15f, 0.85f), s3(240, 1.07f, 0.94f, 1.07f), u3(300, 1)),
                 eBlend = new Ch(k(70, 0), k(200, 1, E.EO)),
                 eOpen = new Ch(k(0, 1), k(200, 0.7f), k(215, 1.35f), k(300, 1)),
@@ -268,12 +270,17 @@ namespace Stateless.FX
             d[MorphId.GasToSolid] = new Track
             {
                 from = MatterState.Gas, to = MatterState.Solid,
-                cDensity = new Ch(k(0, 1), k(100, 1.35f), k(200, 1.35f), k(220, 0)),
-                cRadius = new Ch(k(0, 1), k(120, 0.38f, E.EI), k(200, 0.25f)),
-                cSwirl = new Ch(k(0, 1), k(120, 3.5f)), cCore = new Ch(k(0, 1), k(120, 3f), k(200, 3f), k(220, 0)),
-                cLift = new Ch(k(0, 0), k(120, 0.45f)),
+                // C15: the density ramp 1.35 -> 0 took 20 ms (200 -> 220), so cloud presence fell 1 -> 0 in ONE frame (a pop whenever a morph was interrupted late in G->S).
+                // Now 1.35 holds to 160, reaches 1.0 at 175 and 0 at 250 (-40 / +30 ms, within +-40), i.e. presence falls at <= 0.22 per 60 fps frame. Core likewise 200/220 -> 170/250.
+                cDensity = new Ch(k(0, 1), k(100, 1.35f), k(160, 1.35f), k(175, 1f), k(250, 0)),
+                // C14: the arriving ease at 120 ms is EO, not EI (spec): with EI the radius barely moves in the first 33 ms and the first cells look unchanged; EO makes it visibly smaller in every one of cells 2-4.
+                cRadius = new Ch(k(0, 1), k(120, 0.38f, E.EO), k(200, 0.25f)),
+                cSwirl = new Ch(k(0, 1), k(120, 3.5f)), cCore = new Ch(k(0, 1), k(120, 3f), k(170, 3f), k(250, 0)),   // C15: core 200/220 -> 170/250 (see density)
+                // C14: lift +0.45 -> +0.20 m. The cloud centre is at 0.7 m, so 0.9 m = the chest point the robot re-forms around; +0.45 made it drift up and away.
+                cLift = new Ch(k(0, 0), k(120, 0.20f)),
                 rDissolve = new Ch(k(90, 1), k(230, 0)), rAxis = 0f, rPuff = new Ch(k(90, 0.7f), k(230, 0, E.EO)),
-                rTintA = new Ch(k(90, 0.9f), k(230, 0.2f), k(300, 0)), rTint = Violet, rEdge = PaleViolet2, rEdgeMul = 5f, rEdgeW = new Ch(k(0, 0.10f)),
+                rTintA = new Ch(k(90, 0.9f), k(230, 0.2f), k(300, 0)), rTint = Violet, rEdge = PaleViolet2, rEdgeMul = 2.5f,   // C14: x5 -> x2.5, pale white scraps on the pale body
+                 rEdgeW = new Ch(k(0, 0.10f)),
                 rScale = new V3(u3(90, 1.12f), s3(215, 0.93f, 1.06f, 0.93f), s3(240, 1.06f, 0.95f, 1.06f), u3(300, 1)),
                 eBlend = new Ch(k(60, 0), k(200, 1, E.SS)),
                 eOpen = new Ch(k(0, 1), k(120, 1.2f), k(215, 0.55f), k(260, 1.1f), k(300, 1)),
@@ -290,12 +297,13 @@ namespace Stateless.FX
             {
                 from = MatterState.Gas, to = MatterState.Liquid,
                 cRadius = new Ch(k(0, 1), k(110, 0.5f), k(230, 0.3f)),
-                cDensity = new Ch(k(0, 1), k(110, 1.2f), k(220, 1.2f), k(230, 0)),
+                // C15: density 1.2 -> 0 took 10 ms (220 -> 230): cloud presence fell 1 -> 0 in one frame. Now 180 -> 265 (-40 / +35 ms), <= 0.23 per frame.
+                cDensity = new Ch(k(0, 1), k(110, 1.2f), k(180, 1.2f), k(265, 0)),
                 cTintA = new Ch(k(0, 0), k(110, 0.8f)), cTint = Cyan, cLift = new Ch(k(0, 0), k(110, -0.10f)),
                 cCore = new Ch(k(0, 1), k(110, 1.5f), k(230, 0)),
                 bAlpha = new Ch(k(110, 0), k(150, 1)), bLift = new Ch(k(110, 0.40f), k(230, 0, E.EI)),
                 bScale = new V3(s3(110, 0.45f, 1.30f, 0.45f), s3(220, 0.60f, 1.50f, 0.60f), s3(235, 1.25f, 0.60f, 1.25f), s3(270, 0.93f, 1.10f, 0.93f), u3(300, 1)),
-                eBlend = new Ch(k(110, 0), k(150, 1)),
+                eBlend = new Ch(k(110, 0), k(190, 1)),   // C15: hop 110 -> 150 ms became 110 -> 190 (+40): at 40 ms the anchor weight moved 0.42 per frame, a visible teleport when interrupted
                 eOpen = new Ch(k(0, 1), k(100, 1.25f), k(235, 0.5f), k(260, 1.25f), k(300, 1)),
                 events = new[]
                 {
@@ -366,6 +374,8 @@ namespace Stateless.FX
             if (tr.rDissolve != null)
             {
                 Color tint = over ? accent : tr.rTint, edge = over ? accent : tr.rEdge;
+                // C14/C15: optional edge colour change over the track (rEdgeMix 0 = rEdge, 1 = rEdge2); hazard accent overrides it.
+                if (!over && tr.rEdgeMix != null) edge = Color.Lerp(tr.rEdge, tr.rEdge2, Mathf.Clamp01(tr.rEdgeMix.Eval(ms, 0f)));
                 tint.a = 1f;
                 r.tint = tint;
                 r.edge = new Color(edge.r * tr.rEdgeMul, edge.g * tr.rEdgeMul, edge.b * tr.rEdgeMul, 1f);

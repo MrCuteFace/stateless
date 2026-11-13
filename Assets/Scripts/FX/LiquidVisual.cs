@@ -112,6 +112,8 @@ namespace Stateless.FX
                 _mpb.SetColor(TintId, p.tint);
                 _mpb.SetFloat(TintAmountId, p.tintAmount);
                 _blobRenderer.SetPropertyBlock(_mpb);
+                // C15: an absent blob (alpha ~0) still drew its fresnel rim as a ghost dome at 0.3 scale (G->L cells 2-3); hide the renderer instead.
+                _blobRenderer.enabled = p.alpha > 0.004f;
             }
         }
 

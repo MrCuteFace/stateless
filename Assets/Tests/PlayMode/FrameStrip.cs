@@ -326,6 +326,34 @@ namespace Stateless.Tests
             finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
         }
 
+        /// <summary>
+        /// C14: mid-air Gas -> Solid. Gas is teleported to feet y 5.2 m (ceiling colliders removed), switches to Solid at cell 0; 10 cells 3 frames (50 ms) apart (t = -17 .. 433 ms), so the strip
+        /// reaches the 0.43 s point where the Animator must be in Fall. Three-quarter camera follows the player.
+        /// </summary>
+        public static IEnumerator MorphStripAirborne(string ticket)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null;
+            try
+            {
+                st.SM.TrySwitch(MatterState.Gas);   // not ForceSwitch: a forced shift would leave hazard-yellow particles in the strip
+                // The ceiling (about 4 m) leaves no headroom for Solid above feet y ~2.2 and a 2.2 m drop lands in ~0.4 s, before the Fall pose is reached
+                // (C12: 0.43 s). Strip-only: take the ceiling colliders away and start at 5.2 m.
+                foreach (var c in st.Chamber.GetComponentsInChildren<Collider>(true)) if (c.name.Contains("Ceiling")) c.enabled = false;
+                yield return Frames(40);   // let the Gas visual settle on the floor first, then lift: Gas sinks without Space, so teleport up and capture at once
+                st.Motor.Teleport(new Vector3(0f, 5.2f, -2f));
+                cam = ThreeQuarterCam(st.Player.transform, 35f, 15f, 5.5f, 30f);
+                yield return Frames(1);
+                Debug.Log("[C14] airborne start pos " + st.Player.transform.position + " grounded " + st.Motor.IsGrounded + " vel " + st.Motor.Velocity);
+                yield return Capture(ticket, "MorphAirborne_GasToSolid", cam, 10, 3, 480, 360, 5,
+                    null, i => { if (i >= 5) Debug.Log("[C14] airborne cell " + i + " y=" + st.Player.transform.position.y.ToString("F2") + " grounded=" + st.Motor.IsGrounded); if (i == 0) { st.SM.TrySwitch(MatterState.Solid); Debug.Log("[C14] airborne switch -> " + st.SM.CurrentState + " pos " + st.Player.transform.position); } });
+                Assert.AreEqual(MatterState.Solid, st.SM.CurrentState, "airborne switch was refused");
+            }
+            finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
+        }
+
         /// <summary>Same timing as MorphStrip, but the 320 x 320 window of a 1920 x 1080 gameplay-camera render around the player.</summary>
         public static IEnumerator MorphStripGameplay(string ticket, MatterState from, MatterState to)
         {

@@ -74,6 +74,29 @@ namespace Stateless.Tests
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C13_Morph_LiquidToGas() { yield return Morph(MatterState.Liquid, MatterState.Gas, "C13"); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C13_Morph_GasToLiquid() { yield return Morph(MatterState.Gas, MatterState.Liquid, "C13"); }
 
+
+        // ---- C14: Solid <-> Gas ----
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C14_Morph_SolidToGas() { yield return Morph(MatterState.Solid, MatterState.Gas, "C14"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C14_Morph_GasToSolid() { yield return Morph(MatterState.Gas, MatterState.Solid, "C14"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C14_MorphGameplay_SolidToGas() { yield return MorphGameplay(MatterState.Solid, MatterState.Gas, "C14"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C14_MorphGameplay_GasToSolid() { yield return MorphGameplay(MatterState.Gas, MatterState.Solid, "C14"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C14_MorphAirborne_GasToSolid() { yield return FrameStrip.MorphStripAirborne("C14"); CheckStrip(10, 5, 480, 360); }
+        // C14 also re-captures L->S (Rise edge change, lead review C09)
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C14_Morph_LiquidToSolid() { yield return Morph(MatterState.Liquid, MatterState.Solid, "C14"); }
+
+        // ---- C15: Liquid <-> Gas and the interruption pass ----
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C15_Morph_LiquidToGas() { yield return Morph(MatterState.Liquid, MatterState.Gas, "C15"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C15_Morph_GasToLiquid() { yield return Morph(MatterState.Gas, MatterState.Liquid, "C15"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C15_MorphGameplay_LiquidToGas() { yield return MorphGameplay(MatterState.Liquid, MatterState.Gas, "C15"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C15_MorphGameplay_GasToLiquid() { yield return MorphGameplay(MatterState.Gas, MatterState.Liquid, "C15"); }
+        private static IEnumerator Interrupt(MatterState a, MatterState b, MatterState c, int ms) { yield return FrameStrip.InterruptStrip("C15", a, b, c, ms); CheckStrip(12, 6, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C15_Interrupt_SLS_150() { yield return Interrupt(MatterState.Solid, MatterState.Liquid, MatterState.Solid, 150); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C15_Interrupt_SLG_100() { yield return Interrupt(MatterState.Solid, MatterState.Liquid, MatterState.Gas, 100); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C15_Interrupt_LGL_150() { yield return Interrupt(MatterState.Liquid, MatterState.Gas, MatterState.Liquid, 150); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C15_Interrupt_GSG_120() { yield return Interrupt(MatterState.Gas, MatterState.Solid, MatterState.Gas, 120); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C15_Interrupt_GSL_200() { yield return Interrupt(MatterState.Gas, MatterState.Solid, MatterState.Liquid, 200); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C15_Interrupt_LSG_60() { yield return Interrupt(MatterState.Liquid, MatterState.Solid, MatterState.Gas, 60); }
+
         // ---- idle ----
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Idle_Solid() { yield return FrameStrip.IdleStrip(Ticket, MatterState.Solid); CheckStrip(6, 3, 480, 360); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Idle_Liquid() { yield return FrameStrip.IdleStrip(Ticket, MatterState.Liquid); CheckStrip(6, 3, 480, 360); }
@@ -100,9 +123,9 @@ namespace Stateless.Tests
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Morph_GasToLiquid() { yield return Morph(MatterState.Gas, MatterState.Liquid); }
 
         // ---- morphs: gameplay crop ----
-        private static IEnumerator MorphGameplay(MatterState a, MatterState b)
+        private static IEnumerator MorphGameplay(MatterState a, MatterState b, string ticket = Ticket)
         {
-            yield return FrameStrip.MorphStripGameplay(Ticket, a, b);
+            yield return FrameStrip.MorphStripGameplay(ticket, a, b);
             CheckStrip(10, 5, 320, 320);
         }
 

@@ -32,7 +32,8 @@ namespace Stateless.FX
         /// <summary>Live particles over all seven systems.</summary>
         public int AliveCount { get { Gather(); int n = 0; foreach (var ps in _systems.Values) n += ps.particleCount; return n; } }
 
-        public void Emit(string id, int count, Color c)
+        /// <param name="height">C14: when >= 0, Steam spawns at this height above the feet (+-0.12 m) instead of the 0.3-1.3 m default (S->G: the dissolve front; L->G: the puddle).</param>
+        public void Emit(string id, int count, Color c, float height = -1f)
         {
             Gather();
             if (!_systems.TryGetValue(id, out var ps)) return;
@@ -55,7 +56,7 @@ namespace Stateless.FX
                         vel = (flat + Vector3.up * Random.Range(0.15f, 0.45f)).normalized * Random.Range(2f, 3f);
                         size = Random.Range(0.07f, 0.13f); life = 0.4f; col = Color.Lerp(c, Color.white, 0.2f); break;
                     case "Steam":      // 3.2: soft violet puffs, rising 1.5-3 m/s, 0.4-0.6 s, size 0.25-0.40
-                        pos = feet + Vector3.up * Random.Range(0.3f, 1.3f) + flat * Random.Range(0.1f, 0.3f);
+                        pos = feet + Vector3.up * (height >= 0f ? Mathf.Max(0.05f, height + Random.Range(-0.12f, 0.12f)) : Random.Range(0.3f, 1.3f)) + flat * Random.Range(0.1f, 0.3f);   // C14: height override
                         vel = Vector3.up * Random.Range(1.5f, 3f) + flat * 0.3f; size = Random.Range(0.25f, 0.40f);
                         life = Random.Range(0.4f, 0.6f); col.a = 0.5f; break;
                     case "Bubbles":
@@ -64,7 +65,7 @@ namespace Stateless.FX
                         col = Color.Lerp(Color.white, c, 0.4f); break;
                     case "Rain":       // 3.6: thin streaks falling
                         pos = feet + Vector3.up * 1.2f + flat * Random.Range(0.05f, 0.3f);
-                        vel = Vector3.down * Random.Range(5f, 7f); size = 0.07f; life = 0.25f; break;
+                        vel = Vector3.down * Random.Range(5f, 7f); size = 0.05f; life = 0.25f; break;   // C15: 0.07 -> 0.05
                     case "Dust":
                         pos = feet + Vector3.up * 0.05f + flat * 0.2f;
                         vel = flat * Random.Range(0.8f, 1.5f) + Vector3.up * 0.15f; size = Random.Range(0.16f, 0.24f); life = 0.4f;

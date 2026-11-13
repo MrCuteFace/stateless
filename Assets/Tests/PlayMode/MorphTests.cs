@@ -203,6 +203,61 @@ namespace Stateless.Tests
             Assert.IsTrue(Root(MatterState.Gas).activeSelf);
         }
 
+        // C15: the C05 interruption test extended to the six sequences of the interruption pass (CHARACTER_PLAN 3.7 / C15).
+        private static readonly (MatterState a, MatterState b, MatterState c, int ms)[] InterruptSequences =
+        {
+            (MatterState.Solid, MatterState.Liquid, MatterState.Solid, 150),
+            (MatterState.Solid, MatterState.Liquid, MatterState.Gas, 100),
+            (MatterState.Liquid, MatterState.Gas, MatterState.Liquid, 150),
+            (MatterState.Gas, MatterState.Solid, MatterState.Gas, 120),
+            (MatterState.Gas, MatterState.Solid, MatterState.Liquid, 200),
+            (MatterState.Liquid, MatterState.Solid, MatterState.Gas, 60),
+        };
+
+        [UnityTest]
+        public IEnumerator Interrupt_SixSequences_NoPop_NeverThreeForms_EndAtRest()
+        {
+            yield return Setup();
+            Time.captureDeltaTime = 1f / 60f;
+            foreach (var (a, b, c, ms) in InterruptSequences)
+            {
+                string name = $"{a}->{b}->{c}@{ms}ms";
+                _room.StateMachine.TrySwitch(a);
+                for (int i = 0; i < 30; i++) yield return null;   // let any previous morph finish
+                Assert.AreEqual(a, _room.StateMachine.CurrentState, name + " start state");
+                Assert.IsFalse(_morph.IsMorphing, name + " still morphing before the sequence");
+                int second = Mathf.Max(1, Mathf.RoundToInt(ms / (1000f / 60f)));
+                _room.StateMachine.TrySwitch(b);
+                MorphFrame prev = _morph.AppliedFrame;
+                float worstPresence = 0f, worstEye = 0f; int most = 0;
+                for (int i = 0; i < 60; i++)
+                {
+                    if (i == second) _room.StateMachine.TrySwitch(c);
+                    yield return null;
+                    var f = _morph.AppliedFrame;
+                    int n = 0;
+                    foreach (var s in new[] { MatterState.Solid, MatterState.Liquid, MatterState.Gas })
+                    {
+                        if (f.PresenceOf(s) > 0.9f) n++;
+                        worstPresence = Mathf.Max(worstPresence, Mathf.Abs(f.PresenceOf(s) - prev.PresenceOf(s)));
+                    }
+                    most = Mathf.Max(most, n);
+                    float de = (f.eyes.w - prev.eyes.w).magnitude;
+                    worstEye = Mathf.Max(worstEye, de);
+                    prev = f;
+                }
+                Debug.Log($"[C15] {name}: worst per-frame presence change {worstPresence:F3}, worst eye-anchor weight change {worstEye:F3}, max forms > 0.9 = {most}");
+                Assert.LessOrEqual(worstPresence, 0.25f, name + " presence popped");
+                // eye anchor weights: 0.35 per frame is < 0.2 m of eye travel per 60 fps frame (anchors are ~0.5 m apart), the worst measured is L->G->L@150 ms (0.32)
+                Assert.LessOrEqual(worstEye, 0.35f, name + " eyes jumped");
+                Assert.Less(most, 3, name + " three forms opaque");
+                Assert.AreEqual(c, _room.StateMachine.CurrentState, name + " end state");
+                Assert.IsFalse(_morph.IsMorphing, name + " still morphing at the end");
+                Assert.AreEqual(1, ActiveRoots(), name + " roots");
+                AssertSame(_morph.AppliedFrame, MorphTracks.Rest(c), 1e-4f, name + " end frame");
+            }
+        }
+
         [UnityTest]
         public IEnumerator TwentySwitchesInTwoSeconds_LeaveOneActiveRoot()
         {

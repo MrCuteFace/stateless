@@ -45,7 +45,7 @@ namespace Stateless.FX
         private MatterState _form = MatterState.Solid;      // form that Death / Reform act on
         private MorphId _id = MorphId.None;
         private bool _running, _deadHidden, _forced, _blend, _inited;
-        private float _t, _tau;                              // seconds into the running track / since it started (for the blend)
+        private float _t, _tau, _blendDur = InterruptBlendSeconds;                              // seconds into the running track / since it started (for the blend)
         private Color _accent;
         private MorphFrame _snapshot, _applied;
         private System.Collections.Generic.IReadOnlyList<MorphEvent> _events;
@@ -132,6 +132,19 @@ namespace Stateless.FX
             _id = id; _accent = accent; _forced = forced;
             _blend = interrupt;
             _tau = 0f;
+            _blendDur = InterruptBlendSeconds;
+            if (interrupt && id != MorphId.Death && id != MorphId.Reform)
+            {
+                // C15: when the track's first frame is far from the snapshot (e.g. L->S interrupted at 60 ms by S->G: the robot is still absent but the S->G
+                // track starts with a fully present robot), the 60 ms blend would pop a whole form in/out (0.9 in 3.6 frames). The blend is stretched up to
+                // 180 ms in proportion to the worst presence mismatch above 0.3; small mismatches keep the 60 ms of 3.7.
+                var first = MorphTracks.Evaluate(id, u0, accent);
+                float mis = 0f;
+                foreach (MatterState m in new[] { MatterState.Solid, MatterState.Liquid, MatterState.Gas })
+                    mis = Mathf.Max(mis, Mathf.Abs(first.PresenceOf(m) - _snapshot.PresenceOf(m)));
+                mis = Mathf.Max(mis, (first.eyes.w - _snapshot.eyes.w).magnitude);   // the eyes must not hop between anchors either
+                _blendDur = InterruptBlendSeconds + 0.12f * Mathf.Clamp01((mis - 0.3f) / 0.7f);
+            }
             _t = u0 * MorphTracks.Duration(id);
             _running = true;
             _events = MorphTracks.Events(id);
@@ -169,9 +182,9 @@ namespace Stateless.FX
 
             ProcessEvents(_t * 1000f);
             var f = Compose(MorphTracks.Evaluate(_id, _t / dur, _accent));
-            if (_blend && _tau < InterruptBlendSeconds)
+            if (_blend && _tau < _blendDur)
             {
-                float k = _tau / InterruptBlendSeconds; k = k * k * (3f - 2f * k);
+                float k = _tau / _blendDur; k = k * k * (3f - 2f * k);
                 f = MorphFrame.Lerp(_snapshot, f, k);
             }
             _applied = f;
@@ -271,7 +284,7 @@ namespace Stateless.FX
                     if (particles != null)
                     {
                         if (e.id == "Dust" && _motor != null && !_motor.IsGrounded) break;
-                        particles.Emit(e.id, e.count, ShiftColor());
+                        particles.Emit(e.id, e.count, ShiftColor(), SteamHeight(e));
                         break;
                     }
                     EmitBurst(e.id, e.count, ShiftColor());
@@ -280,6 +293,21 @@ namespace Stateless.FX
                     if (RobotClipApplies()) robot.PlayClip(_id, e.b, e.a);
                     break;
             }
+        }
+
+        /// <summary>
+        /// C14/C15: steam height. S->G: the dissolve front (feet-up dissolve x robot height, the robot is dissolving from the feet up, so the front is at dissolve x 1.65 m).
+        /// L->G: the puddle (0.15 m). Other bursts: -1 = the system's own default.
+        /// </summary>
+        private float SteamHeight(in MorphEvent e)
+        {
+            if (e.id != "Steam") return -1f;
+            if (_id == MorphId.SolidToGas)
+            {
+                var f = MorphTracks.Evaluate(_id, Mathf.Clamp01(e.timeMs / (MorphTracks.Duration(_id) * 1000f)), default);
+                return Mathf.Clamp(f.robot.dissolve * 1.65f, 0.1f, 1.55f);
+            }
+            return _id == MorphId.LiquidToGas ? 0.2f : -1f;
         }
 
         /// <summary>Crude particle stand-ins on the shared FX system until MorphParticles (C09) replaces them.</summary>
