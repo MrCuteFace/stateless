@@ -8,9 +8,12 @@ using UnityEngine.TestTools;
 
 namespace Stateless.Tests
 {
-    /// <summary>T32 (class name sorts after the other fixtures on purpose: loading Wing_A leaves the editor slow for later tests). HUD exists in Wing_A, tracks state, shows death toast and end card.</summary>
-    public class WingAHudTests
+    /// <summary>T32. HUD exists in Wing_A, tracks state, shows death toast and end card.</summary>
+    public class HudTests
     {
+        [UnityEngine.TestTools.UnityTearDown]
+        public IEnumerator RestoreScene() { yield return SceneIsolation.RestoreEmpty(); }
+
         static IEnumerator Load()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Wing_A.unity",

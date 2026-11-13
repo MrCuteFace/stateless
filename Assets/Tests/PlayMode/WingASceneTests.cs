@@ -11,6 +11,9 @@ namespace Stateless.Tests
     /// <summary>T28: the assembled Wing_A scene loads and spawns the player in chamber 1.</summary>
     public class WingASceneTests
     {
+        [UnityTearDown]
+        public IEnumerator RestoreScene() { yield return SceneIsolation.RestoreEmpty(); }
+
         [UnityTest]
         public IEnumerator WingA_Scene_Loads_And_Player_Spawns_In_Chamber1()
         {

@@ -53,9 +53,10 @@
   - LEAD PUNCH LIST: (h) fan Streaks particles read as blocky grey rectangles — use T_Streak additive, thinner, tinted violet; (i) skipped 6.3 items: door camera thud, rail-clamp clunk, checkpoint floor chevron.
 - T31 ✓ SfxPlayer (synth, 32 kHz, pooled), PlayerAudio, hooks in StateTransitionFx/PuzzleFeedback, suite 60/60. Sounds untested by ear — user should tune levels in SfxPlayer Finish(...,level).
 - T32 ✓ HUD (HudBuilder, StateHud, uGUI overlay), suite 61/61. Overlay UI capture: ScreenCapture.CaptureScreenshotAsTexture. `test status` can return stale "completed" — check duration changes.
-  - KNOWN TEST ISSUE (fix in T35): loading Wing_A mid-suite breaks later fixtures (order-dependent); currently dodged by naming fixture WingAHudTests to sort last. Proper fix: tests that load Wing_A must unload it / restore an empty scene in TearDown.
+  - [RESOLVED in T35] KNOWN TEST ISSUE: loading Wing_A mid-suite breaks later fixtures (order-dependent); currently dodged by naming fixture WingAHudTests to sort last. Proper fix: tests that load Wing_A must unload it / restore an empty scene in TearDown.
   - LEAD PUNCH LIST: (j) HUD inactive chip alpha 0.35 → 0.5 for legibility.
 - T33 ✓ Dressing (ChamberDressing.Apply, prop prefabs), suite 62/62. M_Screen dimmed. LEAD: approved — chambers now read as a lived-in lab.
 - T34 ✓ Observation fade (6 look-ahead casts) + chamber framing (north bias + FOV boost in south part), ChamberManager.TryGetCurrentFrame. Tests that teleport must call SetCurrent(i) first (framing keys off CurrentIndex). M4 COMPLETE.
   - LEAD PUNCH LIST: (k) at every chamber spawn the PREVIOUS door frame + its door-head lamps (Puzzle layer, not in fade mask) draw over the player — fade the previous door/lamps (add its renderers to the occluder fade, e.g. a "FadeWithEnvironment" marker) and make door-head lamp discs smaller/less bright; (l) C3 lever hidden behind Fan_3 at spawn (fan is Puzzle layer) — consider fading fan housing too.
-  - FLAKY: SystemsTests.ResetRestoresMovedCrateAndDropsHeldObject (crate pos 0.096 vs tol 0.05) fails in full runs, passes alone.
+  - [RESOLVED in T35] FLAKY: SystemsTests.ResetRestoresMovedCrateAndDropsHeldObject (crate pos 0.096 vs tol 0.05) fails in full runs, passes alone.
+- T35 ✓ ChamberRig + Routes, WingA_FullPlaythrough (~60 s, no teleports, 3/3), WingANegativeTests 10/10, SceneIsolation; full suite 73/73 ×2 (~9 min). Gas switch refused while pressed against glass (relates to punch item f).

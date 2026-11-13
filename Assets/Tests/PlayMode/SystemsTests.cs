@@ -142,8 +142,23 @@ namespace Stateless.Tests
             var fresh = slots[0].instance;
             Assert.IsNotNull(fresh, "new chamber instance");
             Assert.AreNotSame(oldInstance, fresh);
-            for (int i = 0; i < 3; i++) yield return null;
-            Assert.Less(Vector3.Distance(fresh.transform.Find("Crate").position, origin), 0.05f);
+            var freshCrate = fresh.transform.Find("Crate");
+            var freshRb = freshCrate.GetComponent<Rigidbody>();
+            // 1) Deterministic part: the instant after the reset the crate is exactly at its authored (prefab) pose.
+            Assert.Less(Vector3.Distance(freshCrate.position, origin), 0.001f, "fresh crate not at its authored pose right after reset");
+
+            // 2) Physics part: let the crate come to rest (a frame hitch can make it settle against the floor for a few steps)
+            //    and require that it rests where it was authored. Waiting for rest is what removes the timing dependence.
+            string trace = "";
+            float end = Time.time + 2f;
+            int frames = 0;
+            while (frames < 3 || (freshRb.linearVelocity.sqrMagnitude > 1e-4f && Time.time < end))
+            {
+                yield return new WaitForFixedUpdate();
+                frames++;
+                if (frames <= 6) trace += $" f{frames}:pos={freshCrate.position} v={freshRb.linearVelocity}";
+            }
+            Assert.Less(Vector3.Distance(freshCrate.position, origin), 0.05f, "crate rests away from its authored pose; TRACE" + trace);
             Assert.IsTrue(oldInstance == null, "old instance destroyed");
         }
 
