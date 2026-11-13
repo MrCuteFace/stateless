@@ -45,6 +45,10 @@ namespace Stateless.EditorTools
             var follow = camGo.AddComponent<FollowCamera>();
             var fso = new SerializedObject(follow);
             fso.FindProperty("target").objectReferenceValue = player.transform;
+            // T34: chamber framing so the far half of a chamber can be observed from the south half.
+            fso.FindProperty("northBias").floatValue = 1.5f;
+            fso.FindProperty("lookBiasExtra").floatValue = 0.5f;
+            fso.FindProperty("fovBoost").floatValue = 7f;
             fso.ApplyModifiedPropertiesWithoutUndo();
             var fade = camGo.AddComponent<CameraOccluderFade>();
             var oso = new SerializedObject(fade);

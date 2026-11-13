@@ -36,6 +36,25 @@ namespace Stateless.World
             }
         }
 
+        /// <summary>
+        /// World-space frame of the current chamber for the camera: its centre x, south-edge z
+        /// (the instance origin) and north-edge z (the next chamber's origin, or origin - 12 for
+        /// the last one). Returns false when no chamber instance exists.
+        /// </summary>
+        public bool TryGetCurrentFrame(out float centerX, out float southZ, out float northZ)
+        {
+            centerX = southZ = northZ = 0f;
+            if (chambers == null || chambers.Length == 0) return false;
+            int i = Mathf.Clamp(CurrentIndex, 0, chambers.Length - 1);
+            var cur = chambers[i].instance;
+            if (cur == null) return false;
+            centerX = cur.transform.position.x;
+            southZ = cur.transform.position.z;
+            var next = i + 1 < chambers.Length ? chambers[i + 1].instance : null;
+            northZ = next != null ? next.transform.position.z : southZ - 12f;
+            return true;
+        }
+
         private void Awake() { Instance = this; }
         private void OnDestroy() { if (Instance == this) Instance = null; }
 

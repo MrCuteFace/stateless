@@ -39,6 +39,18 @@ namespace Stateless.Cameras
         [SerializeField] private float targetHeightOffset = 0.9f;
         [SerializeField] private LayerMask occluderMask = ~0;
 
+        [Header("Observation (look-ahead)")]
+        [Tooltip("Also fade walls between the camera and points further north, so the player can observe the far half of a chamber before acting (GDD: Observe, Formulate, Execute).")]
+        [SerializeField] private bool observeAhead = true;
+        [Tooltip("How far north of the player the observation points sit, clamped inside the current chamber.")]
+        [SerializeField] private float observeDistance = 6f;
+        [Tooltip("Keep observation points this far inside the chamber's north wall so that wall (and the next room behind it) never fades.")]
+        [SerializeField] private float northMargin = 1.5f;
+        [Tooltip("Lateral observation points, as x offsets from the chamber centre.")]
+        [SerializeField] private float[] observeX = { -4f, 0f, 4f };
+        [Tooltip("Heights of the observation points: floor-level props and raised props (levers on pedestals/lofts).")]
+        [SerializeField] private float[] observeY = { 1.0f, 3.3f };
+
         [Header("Fade")]
         [Tooltip("Alpha an occluding surface settles at. Low enough to read the character through, high enough that the wall still reads as a wall.")]
         [Range(0f, 1f)][SerializeField] private float fadedAlpha = 0.2f;
@@ -132,8 +144,43 @@ namespace Stateless.Cameras
             float span = distance - playerClearance;
             if (span <= 0f) return;
 
+            CastAndMark(origin, delta / distance, span);
+            if (observeAhead) MarkObservationOccluders(origin);
+        }
+
+        private void MarkObservationOccluders(Vector3 origin)
+        {
+            float playerZ = target.position.z;
+            float aimZ = playerZ - observeDistance;
+            float centerX = 0f;
+            var mgr = Stateless.World.ChamberManager.Instance;
+            if (mgr != null && mgr.TryGetCurrentFrame(out float cx, out float southZ, out float northZ))
+            {
+                centerX = cx;
+                aimZ = Mathf.Max(aimZ, northZ + northMargin);
+                // Player is outside this chamber's frame (e.g. mid-transition): don't look ahead.
+                if (playerZ > southZ + 1f || playerZ < northZ - 1f) return;
+            }
+            // Already (nearly) at the far end: nothing further to observe.
+            if (aimZ > playerZ - 1.5f) return;
+
+            for (int xi = 0; xi < observeX.Length; xi++)
+            {
+                for (int yi = 0; yi < observeY.Length; yi++)
+                {
+                    Vector3 aim = new Vector3(centerX + observeX[xi], observeY[yi], aimZ);
+                    Vector3 d = aim - origin;
+                    float dist = d.magnitude;
+                    if (dist < 0.5f) continue;
+                    CastAndMark(origin, d / dist, dist - 0.1f);
+                }
+            }
+        }
+
+        private void CastAndMark(Vector3 origin, Vector3 dir, float span)
+        {
             int count = Physics.SphereCastNonAlloc(
-                origin, castRadius, delta / distance, _hits, span,
+                origin, castRadius, dir, _hits, span,
                 occluderMask, QueryTriggerInteraction.Ignore);
 
             for (int i = 0; i < count; i++)
