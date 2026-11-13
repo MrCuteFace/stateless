@@ -445,6 +445,8 @@ namespace Stateless.EditorTools
             gas.transform.SetParent(root.transform, false);
             BuildGasCloud(gas);   // C13: Cloud pivot with Body / Wisps / Core / Motes / CoreLight (no puff meshes, no GasPuffVisual)
 
+            var eyesComp = BuildEyes(root);   // C16: one Eyes object under the Player root (not under any Visual_*)
+
             var fx = new GameObject("FX");
             fx.transform.SetParent(root.transform, false);
             SetupTransitionFx(root, fx);
@@ -458,6 +460,7 @@ namespace Stateless.EditorTools
             WingAKit.SetRef(morph, "gas", gasCloud);
             WingAKit.SetRef(morph, "burst", fx.GetComponent<ParticleSystem>());
             WingAKit.SetRef(morph, "particles", SetupMorphParticles(fx));
+            WingAKit.SetRef(morph, "eyes", eyesComp);
 
             WingAKit.SetRef(sm, "visualSolid", solid);
             WingAKit.SetRef(sm, "visualLiquid", liquid);
@@ -466,6 +469,60 @@ namespace Stateless.EditorTools
             PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             Object.DestroyImmediate(root);
             AssetDatabase.SaveAssets();
+        }
+
+        public const string EyesMatPath = "Assets/Art/Materials/M_PlayerEyes.mat";
+
+        /// <summary>C16: M_PlayerEyes (Stateless/PlayerEyes, HDR #39E6FF x 3, dark backing #0B1020).</summary>
+        public static Material BuildEyesMaterial()
+        {
+            var shader = Shader.Find("Stateless/PlayerEyes");
+            if (shader == null) throw new System.InvalidOperationException("Shader Stateless/PlayerEyes not found");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(EyesMatPath);
+            if (mat == null) { mat = new Material(shader) { name = "M_PlayerEyes" }; AssetDatabase.CreateAsset(mat, EyesMatPath); }
+            else mat.shader = shader;
+            Color eye = Hex("#39E6FF").linear * 3f; eye.a = 1f;
+            mat.SetColor("_EyeColor", eye);
+            mat.SetColor("_RimColor", Hex("#0B1020").linear);
+            mat.SetFloat("_RimAlpha", 0f);
+            mat.SetFloat("_Open", 1f);
+            mat.SetFloat("_Glow", 1f);
+            mat.SetVector("_Offset", Vector4.zero);
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 20;
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssets();
+            return mat;
+        }
+
+        /// <summary>C16: child `Eyes` (PlayerEyes) with the quads EyeL / EyeR. sortingOrder 2: the gas core is 1 (GasCloudVisual).</summary>
+        static PlayerEyes BuildEyes(GameObject root)
+        {
+            var mat = BuildEyesMaterial();
+            var eyes = new GameObject("Eyes");
+            eyes.transform.SetParent(root.transform, false);
+            var comp = eyes.AddComponent<PlayerEyes>();
+            var quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            Renderer[] r = new Renderer[2];
+            string[] names = { "EyeL", "EyeR" };
+            for (int i = 0; i < 2; i++)
+            {
+                var go = new GameObject(names[i]);
+                go.transform.SetParent(eyes.transform, false);
+                go.transform.localPosition = new Vector3(0f, 1.44f, 0.2f);
+                go.transform.localScale = Vector3.one * 0.161f;
+                go.AddComponent<MeshFilter>().sharedMesh = quad;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
+                mr.sortingOrder = 2;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+                mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                r[i] = mr;
+            }
+            WingAKit.SetRef(comp, "eyeL", r[0]);
+            WingAKit.SetRef(comp, "eyeR", r[1]);
+            return comp;
         }
 
         /// <summary>C09: child FX/Morph with the seven pooled world-space systems (max 60 each).</summary>

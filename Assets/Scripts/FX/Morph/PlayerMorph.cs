@@ -24,6 +24,8 @@ namespace Stateless.FX
         [SerializeField] private ParticleSystem burst;
         [Tooltip("C09: the seven pooled morph particle systems; when set it replaces the crude burst stand-ins.")]
         [SerializeField] private MorphParticles particles;
+        [Tooltip("C16: the one PlayerEyes object (child Eyes of the Player root); fed from AppliedFrame.eyes every frame.")]
+        [SerializeField] private PlayerEyes eyes;
 
         public bool IsMorphing => _running && _id != MorphId.Death && _id != MorphId.Reform;
         public MorphId Current => _running ? _id : MorphId.None;
@@ -60,6 +62,7 @@ namespace Stateless.FX
             _machine.ExternalVisualControl = true;
             _target = _machine.CurrentState;
             _applied = MorphTracks.Rest(_target);
+            if (eyes != null) eyes.SetAnchors(robot != null ? (System.Func<EyeAnchor>)robot.GetEyeAnchor : null, liquid != null ? (System.Func<EyeAnchor>)liquid.GetEyeAnchor : null, gas != null ? (System.Func<EyeAnchor>)gas.GetEyeAnchor : null);
         }
 
         private void OnEnable()
@@ -229,6 +232,7 @@ namespace Stateless.FX
             if (robot != null) robot.Apply(f.robot);
             if (liquid != null) liquid.ApplyMorph(f.blob);
             if (gas != null) gas.Apply(f.cloud);
+            if (eyes != null) eyes.Apply(f.eyes);
         }
 
         private void SetRoots(in MorphFrame f)

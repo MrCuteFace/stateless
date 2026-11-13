@@ -12,7 +12,12 @@ namespace Stateless.FX
     public struct EyesPose  { public Vector3 w; public float open, size, glow; }
 
     /// <summary>Where one form wants the shared eye pair (CHARACTER_PLAN 2.3 / 5.5).</summary>
-    public struct EyeAnchor { public Vector3 position; public Quaternion rotation; public float spacing, size, rimAlpha; public Color color; }
+    public struct EyeAnchor
+    {
+        public Vector3 position; public Quaternion rotation; public float spacing, size, rimAlpha; public Color color;
+        /// <summary>C16: rotation.forward = outward normal of the eye plane, rotation.up = its up. billboard = PlayerEyes faces the rendering camera itself (Gas), yawed toward <see cref="look"/>.</summary>
+        public bool billboard; public Vector3 look;
+    }
 
     /// <summary>Everything the four visuals need for one frame. Visuals hold no animation state of their own.</summary>
     public struct MorphFrame

@@ -168,5 +168,30 @@ namespace Stateless.Tests
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_Refuse() { yield return FrameStrip.RefuseStrip("C12"); CheckStrip(8, 4, 480, 360); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_ShoulderRun() { yield return FrameStrip.ShoulderCloseup("C12"); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_ShoulderPush() { yield return FrameStrip.ShoulderPush("C12"); }
+
+        // ---- C16: eyes in every form ----
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_Idle_Solid() { yield return FrameStrip.IdleStrip("C16", MatterState.Solid); CheckStrip(6, 3, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_Idle_Liquid() { yield return FrameStrip.IdleStrip("C16", MatterState.Liquid); CheckStrip(6, 3, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_Idle_Gas() { yield return FrameStrip.IdleStrip("C16", MatterState.Gas); CheckStrip(6, 3, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_IdleGameplay_Solid() { yield return FrameStrip.IdleStripGameplay("C16", MatterState.Solid); CheckStrip(6, 3, 320, 320); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_IdleGameplay_Liquid() { yield return FrameStrip.IdleStripGameplay("C16", MatterState.Liquid); CheckStrip(6, 3, 320, 320); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_IdleGameplay_Gas() { yield return FrameStrip.IdleStripGameplay("C16", MatterState.Gas); CheckStrip(6, 3, 320, 320); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_BlinkCloseup() { yield return FrameStrip.BlinkCloseup("C16"); CheckStrip(8, 4, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_Expressions_Solid() { yield return FrameStrip.ExpressionSheet("C16", MatterState.Solid); CheckStrip(6, 3, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_Expressions_Liquid() { yield return FrameStrip.ExpressionSheet("C16", MatterState.Liquid); CheckStrip(6, 3, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_Expressions_Gas() { yield return FrameStrip.ExpressionSheet("C16", MatterState.Gas); CheckStrip(6, 3, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_Morph_SolidToLiquid() { yield return Morph(MatterState.Solid, MatterState.Liquid, "C16"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_Morph_LiquidToSolid() { yield return Morph(MatterState.Liquid, MatterState.Solid, "C16"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_Morph_SolidToGas() { yield return Morph(MatterState.Solid, MatterState.Gas, "C16"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_Morph_GasToSolid() { yield return Morph(MatterState.Gas, MatterState.Solid, "C16"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_Morph_LiquidToGas() { yield return Morph(MatterState.Liquid, MatterState.Gas, "C16"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_Morph_GasToLiquid() { yield return Morph(MatterState.Gas, MatterState.Liquid, "C16"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_MorphGameplay_SolidToLiquid() { yield return MorphGameplay(MatterState.Solid, MatterState.Liquid, "C16"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_MorphGameplay_LiquidToSolid() { yield return MorphGameplay(MatterState.Liquid, MatterState.Solid, "C16"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_MorphGameplay_SolidToGas() { yield return MorphGameplay(MatterState.Solid, MatterState.Gas, "C16"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_MorphGameplay_GasToSolid() { yield return MorphGameplay(MatterState.Gas, MatterState.Solid, "C16"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_MorphGameplay_LiquidToGas() { yield return MorphGameplay(MatterState.Liquid, MatterState.Gas, "C16"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_MorphGameplay_GasToLiquid() { yield return MorphGameplay(MatterState.Gas, MatterState.Liquid, "C16"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C16_Interrupt_LGL_150() { yield return FrameStrip.InterruptStrip("C16", MatterState.Liquid, MatterState.Gas, MatterState.Liquid, 150); CheckStrip(12, 6, 480, 360); }
     }
 }

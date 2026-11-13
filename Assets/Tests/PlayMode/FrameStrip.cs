@@ -708,5 +708,77 @@ namespace Stateless.Tests
             }
             finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
         }
+
+        // ------------------------------------------------------------------ C16: eyes
+
+        /// <summary>Close camera on the eyes: <paramref name="height"/> above the feet, <paramref name="distance"/> in front, yawed off the facing direction.</summary>
+        public static Camera HeadCam(Transform player, float height, float distance, float yaw = 22f, float pitch = 12f, float fov = 30f)
+        {
+            var cam = NewCam("StripHeadCam", fov);
+            Vector3 dir = Quaternion.AngleAxis(yaw, Vector3.up) * Facing(player);
+            Vector3 offset = (dir * Mathf.Cos(pitch * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(pitch * Mathf.Deg2Rad)) * distance;
+            cam.gameObject.AddComponent<FrameStripFollow>().Follow = () =>
+            {
+                Vector3 target = player.position + Vector3.up * height;
+                cam.transform.position = target + offset;
+                cam.transform.rotation = Quaternion.LookRotation(target - cam.transform.position);
+            };
+            cam.GetComponent<FrameStripFollow>().Follow();
+            return cam;
+        }
+
+        /// <summary>
+        /// C16: visor close-up mid-blink, Solid. 8 cells 4 frames (67 ms) apart; a held blink starts at frame 6 (cells 0-1 open, cell 2 closing, 3-5 closed),
+        /// and the last cells (from cell 6) show the bare visor (eyes hidden by PlayerEyes.DebugHide) to prove nothing is baked into the texture.
+        /// </summary>
+        public static IEnumerator BlinkCloseup(string ticket)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null;
+            Stateless.FX.PlayerEyes eyes = null;
+            try
+            {
+                yield return Place(st, MatterState.Solid, new Vector3(0f, 0.1f, -2f));
+                eyes = st.Player.GetComponentInChildren<Stateless.FX.PlayerEyes>(true);
+                cam = HeadCam(st.Player.transform, 1.42f, 1.15f, 22f, 8f, 28f);
+                yield return Capture(ticket, "BlinkCloseup_Solid", cam, 8, 4, 480, 360, 4, null,
+                    i => { if (i == 5) eyes.DebugHide = true; },
+                    0, f => { if (f == 6) eyes.Express(Stateless.FX.EyeExpression.Blink, 0.12f); });
+            }
+            finally { Time.captureDeltaTime = 0f; if (eyes != null) eyes.DebugHide = false; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
+        }
+
+        /// <summary>C16: expression sheet for one form: neutral, blink, squint, wide, glance left, glance right (6 cells, 12 frames apart, held expressions).</summary>
+        public static IEnumerator ExpressionSheet(string ticket, MatterState state)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null;
+            Stateless.FX.PlayerEyes eyes = null;
+            try
+            {
+                yield return Place(st, state, new Vector3(0f, 0.1f, -2f));
+                eyes = st.Player.GetComponentInChildren<Stateless.FX.PlayerEyes>(true);
+                float h = state == MatterState.Solid ? 1.42f : state == MatterState.Liquid ? 0.22f : 0.82f;
+                float d = state == MatterState.Solid ? 1.15f : 1.35f;
+                cam = HeadCam(st.Player.transform, h, d, 22f, 14f, 28f);
+                var seq = new Stateless.FX.EyeExpression?[]
+                {
+                    null, Stateless.FX.EyeExpression.Blink, Stateless.FX.EyeExpression.Squint, Stateless.FX.EyeExpression.Wide,
+                    Stateless.FX.EyeExpression.GlanceLeft, Stateless.FX.EyeExpression.GlanceRight,
+                };
+                eyes.ClearExpression();
+                yield return Capture(ticket, "Expressions_" + state, cam, 6, 12, 480, 360, 3, null,
+                    i =>
+                    {
+                        eyes.ClearExpression();
+                        if (i + 1 < seq.Length && seq[i + 1].HasValue) eyes.Express(seq[i + 1].Value, 0.6f);
+                    });
+            }
+            finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
+        }
     }
 }

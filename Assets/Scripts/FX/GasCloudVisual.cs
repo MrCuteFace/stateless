@@ -280,7 +280,7 @@ namespace Stateless.FX
                 float want = Vector3.SignedAngle(flatToCam.normalized, look, Vector3.up);
                 facing = Quaternion.AngleAxis(Mathf.Clamp(want, -25f, 25f), Vector3.up) * facing;
             }
-            return new EyeAnchor { position = pos, rotation = facing, spacing = 0.22f, size = 1.25f, rimAlpha = 0.5f, color = Color.white };
+            return new EyeAnchor { position = pos, rotation = facing, spacing = 0.22f, size = 1.25f, rimAlpha = 0.5f, color = Color.white, billboard = true, look = look };
         }
     }
 }

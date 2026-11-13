@@ -240,6 +240,8 @@ namespace Stateless.FX
         private void OnRefused(MatterState wanted)
         {
             SfxPlayer.Play("deny", transform.position);
+            var eyes = GetComponentInChildren<PlayerEyes>(true);
+            if (eyes != null) eyes.Express(EyeExpression.Squint);   // C16: refuse = squint 0.5 for 180 ms with the shake
             var t = VisualOf(_machine.CurrentState);
             if (t == null) return;
             if (_shakeRoutine != null) StopCoroutine(_shakeRoutine);
