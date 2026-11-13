@@ -39,7 +39,7 @@ namespace Stateless.Player
         private Transform _visualSolid;
         private Carryable _held;
         private DoorSocket _currentSocket;
-        private readonly Collider[] _pickupHits = new Collider[8];
+        private readonly Collider[] _pickupHits = new Collider[32];
 
         public bool IsHolding => _held != null;
         public Carryable Held => _held;
