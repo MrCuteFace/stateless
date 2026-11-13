@@ -191,10 +191,18 @@ namespace Stateless.EditorTools
             // Material
             var mat = AssetDatabase.LoadAssetAtPath<Material>(RobotMat);
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(RobotTex);
+            var morphShader = Shader.Find("Stateless/RobotMorph");   // C07
+            if (morphShader == null) throw new System.InvalidOperationException("Shader Stateless/RobotMorph not found");
+            if (mat.shader != morphShader) mat.shader = morphShader;
             mat.SetTexture("_BaseMap", tex);
             mat.SetColor("_BaseColor", Color.white);
             mat.SetFloat("_Smoothness", 0.6f);
             mat.SetFloat("_Metallic", 0f);
+            mat.SetColor("_EmissionColor", new Color(0.15f, 0.15f, 0.15f, 1f));   // P11: brightest non-emissive thing
+            mat.SetFloat("_MorphHeight", 1.65f);
+            mat.SetFloat("_Dissolve", 0f); mat.SetFloat("_DissolveAxis", 0f); mat.SetFloat("_Sag", 0f); mat.SetFloat("_Puff", 0f);
+            mat.SetVector("_MorphScale", new Vector4(1f, 1f, 1f, 0f)); mat.SetFloat("_TintAmount", 0f);
+            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             EditorUtility.SetDirty(mat);
 
             var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(RobotFbx);

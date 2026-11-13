@@ -206,9 +206,12 @@ namespace Stateless.FX
             d[MorphId.SolidToGas] = new Track
             {
                 from = MatterState.Solid, to = MatterState.Gas,
-                rDissolve = new Ch(k(50, 0), k(240, 1)), rAxis = 1f, rPuff = new Ch(k(50, 0), k(230, 1, E.EO)),
-                rTintA = new Ch(k(0, 0), k(60, 0.5f), k(240, 1)), rTint = Violet, rEdge = PaleViolet, rEdgeMul = 4f, rEdgeW = new Ch(k(0, 0.12f)),
-                rScale = new V3(u3(0, 1), s3(50, 0.90f, 1.12f, 0.90f), s3(230, 1.15f, 1.20f, 1.15f)),
+                rDissolve = new Ch(k(50, 0), k(220, 1)), rAxis = 1f, rPuff = new Ch(k(50, 0), k(230, 1, E.EO)),
+                rTintA = new Ch(k(0, 0), k(60, 0.5f), k(240, 1)), rTint = Violet, rEdge = PaleViolet,
+                // C07: edge x1.5 / width 0.08 (spec: x4 / 0.12) -- at x4 the pale-violet edge tone-mapped to a flat white sheet. Violet-white glow only.
+                rEdgeMul = 1.5f, rEdgeW = new Ch(k(0, 0.08f)),
+                // C07: y stretch capped at 1.06 then 1.0 (spec 1.12 / 1.20) and the dissolve ends at 220 ms, so the head never rises out of frame (<= ~0.2 m above start).
+                rScale = new V3(u3(0, 1), s3(50, 0.90f, 1.06f, 0.90f), s3(230, 1.15f, 1.0f, 1.15f)),
                 cDensity = new Ch(k(40, 0), k(220, 1, E.EO)), cRadius = new Ch(k(40, 0.45f), k(220, 1.18f), k(300, 1)),
                 cLift = new Ch(k(40, 0.55f), k(300, 0)), cCore = new Ch(k(40, 2f), k(300, 1)),
                 eBlend = new Ch(k(180, 0), k(300, 1, E.SS)),
