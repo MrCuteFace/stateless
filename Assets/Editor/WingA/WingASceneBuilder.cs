@@ -79,6 +79,7 @@ namespace Stateless.EditorTools
                 var e = arr.GetArrayElementAtIndex(i);
                 e.FindPropertyRelative("prefab").objectReferenceValue = slots[i].prefab;
                 e.FindPropertyRelative("instance").objectReferenceValue = slots[i].instance;
+                e.FindPropertyRelative("spawnLocal").vector3Value = new Vector3(0f, 0.1f, -1.5f); // PLAN 3: spawn local (0, 0.1, -1.5); array growth zero-inits it
             }
             mso.FindProperty("player").objectReferenceValue = player.GetComponent<Stateless.Player.PlayerStateMachine>();
             mso.ApplyModifiedPropertiesWithoutUndo();
