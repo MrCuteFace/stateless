@@ -253,6 +253,7 @@ namespace Stateless.EditorTools
 
             var fx = new GameObject("FX");
             fx.transform.SetParent(root.transform, false);
+            SetupTransitionFx(root, fx);
 
             WingAKit.SetRef(sm, "visualSolid", solid);
             WingAKit.SetRef(sm, "visualLiquid", liquid);
@@ -261,6 +262,32 @@ namespace Stateless.EditorTools
             PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             Object.DestroyImmediate(root);
             AssetDatabase.SaveAssets();
+        }
+
+        static void SetupTransitionFx(GameObject root, GameObject fx)
+        {
+            var ps = fx.AddComponent<ParticleSystem>();
+            var rend = fx.GetComponent<ParticleSystemRenderer>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.duration = 1f; main.loop = false; main.playOnAwake = false;
+            main.startLifetime = 0.45f; main.startSpeed = 0f; main.startSize = 0.16f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 300;
+            var em = ps.emission; em.enabled = false;
+            var sh = ps.shape; sh.enabled = false;
+            var sol = ps.sizeOverLifetime; sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 1), new Keyframe(1, 0)));
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.9f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            rend.renderMode = ParticleSystemRenderMode.Billboard;
+            rend.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/M_Particle_Soft.mat");
+            var fxc = root.AddComponent<Stateless.FX.StateTransitionFx>();
+            WingAKit.SetRef(fxc, "burst", ps);
+            WingAKit.SetRef(fxc, "ringMaterial", AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/M_Particle_Ring.mat"));
         }
 
         static void SetupDrips(GameObject go)
