@@ -35,3 +35,9 @@
 - T19 ✓ ChamberManager/Checkpoint/PlayerRespawn→manager; TestIsolation assembly action cleans roots per test. Suite 30/30. Chamber builders must set Checkpoint.ChamberIndex; scene builder adds ChamberManager under Systems.
 - T20 ✓ 15 puzzle prefabs (PuzzlePrefabBuilder.BuildAll), FanSpinner, Rail_2m, Cable_1m. CeilingFan at y=4. Trigger defaults listed in T20 report; chamber builders override per PLAN 3. Door head's 3 black dots = unlit lamps → T30 should light them by state.
 - T21 ✓ PuzzleElementTests 7/7, suite 37/37. Spawn prefabs under inactive holder → set fields → activate (Awake/OnEnable readers). Fuse pickup radius 1.8 m. Gas tests need ceiling slab y≈4.
+- T22 ✓ Chamber 1 (Chamber1Builder.Build), suite 39/39. **CHAMBER PATTERN (T23–T26 copy Chamber1Builder.cs + Chamber1Tests.cs):**
+  1. root → WingAKit.Shell → set Checkpoint.ChamberIndex → WingAKit.Place<T>(prefab, root, localPos, yaw, PLAN name) → SetValue/SetRef → gates, cables, signs → SavePrefab.
+  2. ExitDoor returns "ExitDoor": rename to Door_N. Gate(..., door, lamp) takes ISignalConsumers. Cable points are (x, z).
+  3. Signs: no Sign prefab; Chamber1Builder has private PlaceSign(SM_Sign_*.fbx) → promote to WingAKit.PlaceSign when reused.
+  4. Tests: CreateWithPrefabPlayer(40f), chamber under _room.Root, ChamberManager on inactive GO with slots via reflection (slot N real + slot N+1 dummy), dummy Checkpoint at next origin, Teleport to CurrentSpawnWorld, wait 0.4 s. Run with --filter ChamberN.
+  5. Screenshots: LookDev in play mode, destroy Divider + Shell_Root, hide Shell/Wall_South for gameplay shot; top-down Euler(90,180,0) at y=22.
