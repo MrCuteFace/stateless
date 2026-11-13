@@ -47,3 +47,4 @@
 - T26 ✓ Chamber 5 Junction, suite 53/53, both solution orders + needs-all-three. Lamps tinted per source. Gas pinned under fan → escape = shift to Solid (no soft-lock).
   - LEAD PUNCH LIST: (f) Switch(Gas) sometimes refused 1–2 frames after Liquid stops near slot (fit check grazes floor) — for real players add input buffering (queue the switch for ~0.25 s and retry) in PlayerStateMachine; (g) camera can't see north halves of C3/C5 from the yard (T34).
 - T27 ✓ Chamber 6 Exit (Chamber6Builder.Build). End-wall WallLights deferred to T33.
+- T28 ✓ Wing_A scene (WingASceneBuilder.Build), Build Settings: Wing_A 0, JunctionRoom 1. Occluder fade works. simulate_key digits unreliable (use Digit1 down/up across frames or eval TrySwitch). M3 COMPLETE.

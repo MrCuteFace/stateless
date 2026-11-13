@@ -1,0 +1,93 @@
+using System.Collections.Generic;
+using Stateless.Cameras;
+using Stateless.World;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace Stateless.EditorTools
+{
+    /// <summary>T28: builds Wing_A.unity from scratch (PLAN 4.12).</summary>
+    public static class WingASceneBuilder
+    {
+        public const string ScenePath = "Assets/Scenes/Wing_A.unity";
+
+        static readonly string[] ChamberPrefabs =
+        {
+            "Chamber_01_Intake", "Chamber_02_Seepage", "Chamber_03_Updraft",
+            "Chamber_04_Relay", "Chamber_05_Junction", "Chamber_06_Exit",
+        };
+        static readonly float[] ChamberZ = { 0f, -10f, -22f, -34f, -46f, -62f };
+
+        [MenuItem("Stateless/Build/Wing A Scene")]
+        public static void Build()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var player = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player/Player.prefab"));
+            player.name = "Player";
+            player.transform.position = new Vector3(0f, 0.1f, -1.5f);
+
+            var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
+            var cam = camGo.AddComponent<Camera>();
+            camGo.AddComponent<AudioListener>();
+            var data = camGo.AddComponent<UniversalAdditionalCameraData>();
+            data.renderPostProcessing = true;
+            data.antialiasing = AntialiasingMode.None;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            ColorUtility.TryParseHtmlString("#0C1016", out var bg);
+            cam.backgroundColor = bg;
+            cam.fieldOfView = 48f;
+            cam.nearClipPlane = 0.1f; cam.farClipPlane = 120f;
+            camGo.transform.position = new Vector3(0f, 8.4f, 6.1f);
+            camGo.transform.rotation = Quaternion.LookRotation(player.transform.position + Vector3.up * 0.9f + Vector3.back * -0.6f - camGo.transform.position);
+            var follow = camGo.AddComponent<FollowCamera>();
+            var fso = new SerializedObject(follow);
+            fso.FindProperty("target").objectReferenceValue = player.transform;
+            fso.ApplyModifiedPropertiesWithoutUndo();
+            var fade = camGo.AddComponent<CameraOccluderFade>();
+            var oso = new SerializedObject(fade);
+            oso.FindProperty("target").objectReferenceValue = player.transform;
+            oso.FindProperty("occluderMask").intValue = 1 << LayerMask.NameToLayer("Environment");
+            oso.FindProperty("fadedAlpha").floatValue = 0.2f;
+            oso.ApplyModifiedPropertiesWithoutUndo();
+
+            var rig = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Systems/LightingRig.prefab"));
+            rig.name = "LightingRig";
+
+            var systems = new GameObject("Systems");
+            var mgr = systems.AddComponent<ChamberManager>();
+
+            var slots = new List<ChamberManager.Slot>();
+            for (int i = 0; i < ChamberPrefabs.Length; i++)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/Chambers/{ChamberPrefabs[i]}.prefab");
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                inst.transform.position = new Vector3(0f, 0f, ChamberZ[i]);
+                slots.Add(new ChamberManager.Slot { prefab = prefab, instance = inst });
+            }
+            var mso = new SerializedObject(mgr);
+            var arr = mso.FindProperty("chambers");
+            arr.arraySize = slots.Count;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var e = arr.GetArrayElementAtIndex(i);
+                e.FindPropertyRelative("prefab").objectReferenceValue = slots[i].prefab;
+                e.FindPropertyRelative("instance").objectReferenceValue = slots[i].instance;
+            }
+            mso.FindProperty("player").objectReferenceValue = player.GetComponent<Stateless.Player.PlayerStateMachine>();
+            mso.ApplyModifiedPropertiesWithoutUndo();
+
+            LightingBuilder.ApplySceneSettings();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(ScenePath, true),
+                new EditorBuildSettingsScene("Assets/Scenes/JunctionRoom.unity", true),
+            };
+            AssetDatabase.SaveAssets();
+        }
+    }
+}
