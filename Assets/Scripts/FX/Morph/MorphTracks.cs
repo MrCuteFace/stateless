@@ -215,9 +215,9 @@ namespace Stateless.FX
                 rScale = new V3(u3(0, 1), s3(50, 0.90f, 1.06f, 0.90f), s3(230, 1.15f, 1.0f, 1.15f)),
                 cDensity = new Ch(k(40, 0), k(220, 1, E.EO)), cRadius = new Ch(k(40, 0.45f), k(220, 1.18f), k(300, 1)),
                 cLift = new Ch(k(40, 0.55f), k(300, 0)), cCore = new Ch(k(40, 2f), k(300, 1)),
-                eBlend = new Ch(k(180, 0), k(300, 1, E.SS)),
+                eBlend = new Ch(k(110, 0), k(280, 1, E.SS)),   // C19a E3: eyes start travelling at 110 ms (was 180) so they leave as the head dissolves
                 eOpen = new Ch(k(0, 1), k(40, 1.3f), k(240, 1.3f), k(262, 0.1f), k(300, 1)),
-                eSize = new Ch(k(180, 1), k(300, 1.25f)),
+                eSize = new Ch(k(110, 1), k(300, 1.25f)),
                 events = new[]
                 {
                     Sfx(0, "shift_gas", 0, true), Fov(0, 2.5f, true), Clip(0, "Morph_Puff"),
@@ -308,7 +308,7 @@ namespace Stateless.FX
                 events = new[]
                 {
                     Sfx(0, "shift_liquid", 0, true), Fov(0, 1.5f, true),
-                    Burst(90, "Rain", 5), Burst(140, "Rain", 5), Burst(190, "Rain", 5),
+                    Burst(90, "Rain", 12), Burst(140, "Rain", 12), Burst(190, "Rain", 12),   // C19a R1: 5 -> 12 per beat (thin, short, more numerous)
                     Sfx(235, "morph_splat"), Ring(235, 0.4f, 1.8f, 250), Burst(235, "SplatDrops", 12),
                 },
             };
@@ -318,7 +318,8 @@ namespace Stateless.FX
             {
                 from = MatterState.Solid, to = MatterState.Solid,
                 rDissolve = new Ch(k(0, 0), k(220, 1)), rAxis = 0f, rPuff = new Ch(k(0, 0), k(220, 0.5f)),
-                rTint = Color.white, rEdge = Color.white, rEdgeMul = 5f, rEdgeW = new Ch(k(0, 0.10f)), rScale = new V3(u3(0, 1)),
+                rTint = Color.white, rEdge = Orange, rEdgeMul = 2f,   // C19a W1: white edge x5 made white shells; orange matches the death sparks
+                 rEdgeW = new Ch(k(0, 0.10f)), rScale = new V3(u3(0, 1)),
                 bEvap = new Ch(k(0, 0), k(220, 1)), bScale = new V3(u3(0, 1), s3(220, 1.4f, 0.3f, 1.4f)),
                 bAlpha = new Ch(k(0, 1), k(220, 1), k(250, 0)),
                 cRadius = new Ch(k(0, 1), k(220, 1.8f)), cDensity = new Ch(k(0, 1), k(220, 0)),
@@ -332,7 +333,8 @@ namespace Stateless.FX
             {
                 from = MatterState.Solid, to = MatterState.Solid,
                 rDissolve = new Ch(k(0, 1), k(70, 1), k(300, 0)), rAxis = -1f,
-                rTintA = new Ch(k(0, 0.6f), k(300, 0)), rTint = Frost, rEdge = Frost, rEdgeMul = 4f, rEdgeW = new Ch(k(0, 0.10f)),
+                rTintA = new Ch(k(0, 0.6f), k(300, 0)), rTint = Frost, rEdge = Orange, rEdgeMul = 2f,   // C19a W1: orange edge (was frost x4, read white)
+                 rEdgeW = new Ch(k(0, 0.10f)),
                 rScale = new V3(u3(0, 1), u3(70, 1), s3(140, 0.90f, 1.10f, 0.90f), s3(300, 1.05f, 0.96f, 1.05f), u3(350, 1)),   // C17: scale 1 for the first 70 ms (spec: 0.90/1.10 from t = 0; now 1 until 70 ms, then eases to the 0.90/1.10 pose at 140 ms): the eyes follow the displaced head
                 bAlpha = new Ch(k(0, 0), k(70, 0), k(300, 1)), bScale = new V3(u3(0, 1)),
                 cDensity = new Ch(k(0, 0), k(70, 0), k(300, 1)), cRadius = new Ch(k(0, 1)), cCore = new Ch(k(0, 1)),

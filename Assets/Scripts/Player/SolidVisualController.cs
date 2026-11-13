@@ -48,7 +48,7 @@ namespace Stateless.Player
 
         [Header("Pose fixes (C12)")]
         [Tooltip("Squat-and-reach pickup (replaces the clip's deep bend): hips drop (m), back (m), pitch of hips/spine/chest (deg), head/neck counter-pitch (deg).")]
-        [SerializeField] private float squatDrop = 0.36f, squatLunge = 0.35f, squatHipsPitch = 12f, squatSpinePitch = 16f, squatChestPitch = 14f, squatNeckPitch = -10f, squatHeadPitch = -16f;
+        [SerializeField] private float squatDrop = 0.28f, squatLunge = 0.20f, squatHipsPitch = 8f, squatSpinePitch = 12f, squatChestPitch = 10f, squatNeckPitch = -8f, squatHeadPitch = -12f;   // C19a P1: drop 0.36 -> 0.28, lunge 0.35 -> 0.20, pitches ~30 % less (it read as crawling on its knees)
         [Tooltip("Pickup squat timing (s since the press): down by squatDown, hold until squatHold, up by squatUp.")]
         [SerializeField] private float squatDown = 0.20f, squatHold = 0.34f, squatUp = 0.74f;
         [Tooltip("While pushing, leg swing is scaled to this fraction (short heavy shuffle); LocoRate is raised by 1/this so the planted foot does not skate.")]
@@ -98,6 +98,7 @@ namespace Stateless.Player
         private static readonly int FidgetState = Animator.StringToHash("Idle_Fidget");
         private static readonly int RefuseState = Animator.StringToHash("Refuse");
         private float _squatW;
+        private Vector3 _stepApplied;   // C19a P1: current visual step offset toward a far pickup (world, undone every frame)
         /// <summary>Diagnostics (C12): last measured torso lean (deg) before / after the run counter-rotation and the current squat weight.</summary>
         public float DiagLean, DiagLeanAfter, DiagSquat;
 
@@ -217,6 +218,7 @@ namespace Stateless.Player
         {
             if (_push == null || !_hasPushParams || _spine == null) return;
             ApplyArmSpread();
+            ApplyMorphArmSettle();
             ApplyPushStride();
             ApplySquat();
             ApplyRunLean();
@@ -240,6 +242,32 @@ namespace Stateless.Player
             SolveArm(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, _push.RightHandTarget, 1f, w, handFingerR, handPalmR);
         }
 
+        // ---- C19a A1: the Condense / Rise clips end with the arms ~45 deg out (the clip only settles after the 300 ms morph window).
+        // While one of those states plays, both arms are rotated toward the idle hang (down, armSpreadDeg out) by a weight that is 1 at
+        // clip time ~0.65 (the end of the morph), then fades with the exit transition so the Locomotion idle takes over without a pop.
+        private void ApplyMorphArmSettle()
+        {
+            var st = _animator.GetCurrentAnimatorStateInfo(0);
+            if (!st.IsName("Morph_Condense") && !st.IsName("Morph_Rise")) return;
+            if (_push.Reach > 0.01f || _carryReach > 0.01f) return;
+            float w = Smooth(Mathf.InverseLerp(0.10f, 0.65f, st.normalizedTime));
+            if (_animator.IsInTransition(0)) w *= 1f - _animator.GetAnimatorTransitionInfo(0).normalizedTime;
+            if (w < 0.001f) return;
+            Vector3 r = transform.right, f = transform.forward;
+            float sp = armSpreadDeg * Mathf.Deg2Rad;
+            for (int i = 0; i < 2; i++)
+            {
+                float side = i == 0 ? -1f : 1f;   // left arm hangs toward -right
+                Transform u = _animator.GetBoneTransform(i == 0 ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+                Transform l = _animator.GetBoneTransform(i == 0 ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
+                Transform h = _animator.GetBoneTransform(i == 0 ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+                if (u == null || l == null || h == null) continue;
+                Vector3 hang = (-Vector3.up * Mathf.Cos(sp) + r * side * Mathf.Sin(sp) + f * 0.05f).normalized;
+                u.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(l.position - u.position, hang), w) * u.rotation;
+                l.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(h.position - l.position, hang), w) * l.rotation;
+            }
+        }
+
         // ---- C12 pose fixes ----
         private static float Smooth(float u) { u = Mathf.Clamp01(u); return u * u * (3f - 2f * u); }
 
@@ -257,13 +285,24 @@ namespace Stateless.Player
         {
             _squatW = SquatWeightAt(Time.time - _pickupStart);
             DiagSquat = _squatW;
+            transform.position -= _stepApplied; _stepApplied = Vector3.zero;   // undo last frame's visual step
             if (_squatW < 0.001f || _hips == null || _legBones[0] == null || _legBones[2] == null) return;
             float w = _squatW;
             Vector3 right = transform.right, fwd = transform.forward;
+            // C19a P1: far object -> a short VISUAL step toward it first (<= 0.5 m, in over the first part of the squat, back with the rise);
+            // the physics body does not move. The leg solve below then keeps whatever foot positions this gives.
+            Vector3 toObjStep = _pickupObj - transform.position; toObjStep.y = 0f;
+            float stepDist = Mathf.Clamp(toObjStep.magnitude - 0.8f, 0f, 0.5f);
+            if (stepDist > 0.001f && toObjStep.sqrMagnitude > 1e-4f)
+            {
+                _stepApplied = toObjStep.normalized * (stepDist * Smooth(w * 1.4f));
+                transform.position += _stepApplied;
+            }
             Vector3 fl = _footL.position, fr = _footR.position;
             Quaternion rl = _footL.rotation, rr = _footR.rotation;
             // Objects up to 1.8 m away: the hips lunge toward the object (feet stay planted, the leg solve absorbs it) so the hands can reach the floor.
             Vector3 toObj = _pickupObj - transform.position; toObj.y = 0f;
+            toObj = _pickupObj - transform.position; toObj.y = 0f;   // after the step
             float lunge = Mathf.Clamp(toObj.magnitude - 0.55f, 0f, squatLunge);
             Vector3 lungeDir = toObj.sqrMagnitude > 1e-4f ? toObj.normalized : fwd;
             _hips.position += Vector3.down * (squatDrop * w) + lungeDir * (lunge * w);

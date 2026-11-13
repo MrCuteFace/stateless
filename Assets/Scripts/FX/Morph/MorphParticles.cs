@@ -65,7 +65,7 @@ namespace Stateless.FX
                         col = Color.Lerp(Color.white, c, 0.4f); break;
                     case "Rain":       // 3.6: thin streaks falling
                         pos = feet + Vector3.up * 1.2f + flat * Random.Range(0.05f, 0.3f);
-                        vel = Vector3.down * Random.Range(5f, 7f); size = 0.05f; life = 0.25f; break;   // C15: 0.07 -> 0.05
+                        vel = Vector3.down * Random.Range(5f, 7f); size = 0.02f; life = 0.22f; break;   // C19a R1: width 0.05 -> 0.02 (thin streaks)
                     case "Dust":
                         pos = feet + Vector3.up * 0.05f + flat * 0.2f;
                         vel = flat * Random.Range(0.8f, 1.5f) + Vector3.up * 0.15f; size = Random.Range(0.16f, 0.24f); life = 0.4f;

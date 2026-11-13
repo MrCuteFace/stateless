@@ -205,7 +205,7 @@ namespace Stateless.FX
                 float d = Mathf.Lerp(from, to, k);
                 _ring.position = new Vector3(transform.position.x, transform.position.y + 0.03f, transform.position.z);
                 _ring.localScale = new Vector3(d, 1f, d);
-                float a = reversed ? Mathf.Lerp(0.2f, 0.7f, u) : Mathf.Lerp(0.95f, 0f, u);
+                float a = reversed ? Mathf.Lerp(0.08f, 0.30f, u) : Mathf.Lerp(0.95f, 0f, u);   // C19a F1: reversed (reform) ring 0.2-0.7 -> 0.08-0.30
                 var col = new Color(c.r, c.g, c.b, a);
                 _mpb.SetColor("_BaseColor", col);
                 _mpb.SetColor("_Color", col);
@@ -323,7 +323,7 @@ namespace Stateless.FX
                 var v = VisualOf(_machine.CurrentState);
                 if (v != null) { v.gameObject.SetActive(true); Pop(v); }
             }
-            PlayRing(ColorOf(_machine.CurrentState), 2.2f, 0.4f, 0.3f);
+            PlayRing(ColorOf(_machine.CurrentState), 1.3f, 0.4f, 0.3f);   // C19a F1: reform ring 2.2 -> 1.3 m start (smaller; alpha softened in RingRoutine)
         }
     }
 }

@@ -194,7 +194,7 @@ namespace Stateless.FX
             Vector3 flat = new Vector3(v.x, 0f, v.z);
             if (flat.magnitude > 0.3f) _lookDir = flat.normalized;
 
-            _breathPhase += dt * 0.5f * Mathf.PI * 2f;
+            _breathPhase += dt * 0.4f * Mathf.PI * 2f;   // C19a G1: 0.5 -> 0.4 Hz (+-4 % radius kept)
             _bobPhase += dt * 0.6f * Mathf.PI * 2f;
             _pulsePhase += dt * 1.3f * Mathf.PI * 2f;
 

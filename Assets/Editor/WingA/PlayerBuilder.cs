@@ -618,8 +618,8 @@ namespace Stateless.EditorTools
             if (stretch)
             {
                 rend.renderMode = ParticleSystemRenderMode.Stretch;
-                rend.velocityScale = id == "Rain" ? 0.04f : 0.012f;   // C15: rain 0.08 -> 0.04 (long bars read as light pillars)   // droplets: barely stretched so they read as teardrops, not lines
-                rend.lengthScale = id == "Rain" ? 2.5f : 1.1f;   // C15: rain 4 -> 2.5
+                rend.velocityScale = id == "Rain" ? 0.025f : 0.012f;   // C19a R1: rain 0.04 -> 0.025 (shorter)   // C15: rain 0.08 -> 0.04 (long bars read as light pillars)   // droplets: barely stretched so they read as teardrops, not lines
+                rend.lengthScale = id == "Rain" ? 3f : 1.1f;   // C19a R1: with size 0.02 the streak is ~0.2 m long   // C15: rain 4 -> 2.5
             }
             else rend.renderMode = ParticleSystemRenderMode.Billboard;
             rend.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(mat);

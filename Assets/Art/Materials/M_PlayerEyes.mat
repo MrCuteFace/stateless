@@ -25,9 +25,13 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _Fade: 1
     - _Glow: 1
+    - _HaloA: 0.35
+    - _HaloK: 6
     - _Open: 1
     - _RimAlpha: 0
+    - _Round: 0.45
     m_Colors:
     - _EyeColor: {r: 0.122745596, g: 2.3738942, b: 3, a: 1}
     - _Offset: {r: 0, g: 0, b: 0, a: 0}

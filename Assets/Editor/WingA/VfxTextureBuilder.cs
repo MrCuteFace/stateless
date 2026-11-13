@@ -201,7 +201,7 @@ namespace Stateless.EditorTools
         static float Streak(float u, float v, float r)
         {
             float across = 1f - SmoothStep(0.0f, 1.0f, Mathf.Abs(u)); // soft across the whole (thin) quad so a 0.06 m streak stays visible
-            float along = 1f - SmoothStep(0.7f, 1.0f, Mathf.Abs(v));
+            float along = 1f - SmoothStep(0.25f, 1.0f, Mathf.Abs(v));   // C19a R1: softer ends (was 0.7)
             return across * along;
         }
 

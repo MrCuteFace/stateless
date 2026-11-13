@@ -162,7 +162,7 @@ namespace Stateless.Tests
             Assert.AreEqual(pp.x, q.x, 0.02f, "Solid x"); Assert.AreEqual(pp.z, q.z, 0.02f, "Solid z");
             Assert.AreEqual(0.02f, q.y, 0.005f, "Solid y (0.02 m above the floor top at y = 0)");
             Assert.AreEqual(0.9f, shadow.Diameter, 0.03f, "Solid diameter");
-            Assert.AreEqual(0.45f, shadow.Alpha, 0.03f, "Solid alpha");
+            Assert.AreEqual(PlayerGroundShadow.SolidBaseAlpha, shadow.Alpha, 0.03f, "Solid alpha");
             Assert.AreEqual(0.9f, shadow.transform.localScale.x, 0.03f);
             Assert.IsTrue(shadow.GetComponent<MeshRenderer>().enabled);
 
@@ -202,7 +202,7 @@ namespace Stateless.Tests
             _room.Motor.Teleport(new Vector3(4f, 0.6f, 0f));
             yield return new WaitForSeconds(0.6f);
             Assert.AreEqual(0.52f, shadow.Position.y, 0.01f, "shadow should lie 0.02 m above the Puzzle surface (top y = 0.5)");
-            Assert.AreEqual(0.45f, shadow.Alpha, 0.03f);
+            Assert.AreEqual(PlayerGroundShadow.SolidBaseAlpha, shadow.Alpha, 0.03f);
         }
 
         [UnityTest]

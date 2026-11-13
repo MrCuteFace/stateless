@@ -86,13 +86,13 @@ MonoBehaviour:
   elbowBack: 0
   pushWalkSpeed: 2
   crateMovingThreshold: 0.15
-  squatDrop: 0.36
-  squatLunge: 0.35
-  squatHipsPitch: 12
-  squatSpinePitch: 16
-  squatChestPitch: 14
-  squatNeckPitch: -10
-  squatHeadPitch: -16
+  squatDrop: 0.28
+  squatLunge: 0.2
+  squatHipsPitch: 8
+  squatSpinePitch: 12
+  squatChestPitch: 10
+  squatNeckPitch: -8
+  squatHeadPitch: -12
   squatDown: 0.2
   squatHold: 0.34
   squatUp: 0.74

@@ -339,7 +339,7 @@ namespace Stateless.FX
                         vel = Vector3.up * 0.8f; size = UnityEngine.Random.Range(0.10f, 0.18f); life = 0.4f; col = Color.Lerp(Color.white, c, 0.4f); break;
                     case "Rain":
                         pos = feet + Vector3.up * 1.2f + new Vector3(dir.x, 0, dir.z) * 0.25f;
-                        vel = Vector3.down * 6f; size = 0.10f; life = 0.25f; break;
+                        vel = Vector3.down * 6f; size = 0.02f; life = 0.22f; break;   // C19a R1: thin
                     case "Dust":
                         pos = feet + Vector3.up * 0.05f; dir.y = 0.1f; vel = dir.normalized * UnityEngine.Random.Range(0.8f, 1.5f); size = UnityEngine.Random.Range(0.16f, 0.24f);
                         life = 0.4f; col = new Color(0.8f, 0.82f, 0.85f, 0.7f);

@@ -13,6 +13,7 @@ namespace Stateless.FX
     public class PlayerGroundShadow : MonoBehaviour
     {
         public const float BaseAlpha = 0.45f;
+        public const float SolidBaseAlpha = 0.60f;
         public const float Lift = 0.02f;
         public const float RayLength = 6f;
         public const float FalloffHeight = 4f;
@@ -89,7 +90,9 @@ namespace Stateless.FX
             }
 
             Height = Mathf.Max(0f, feet.y - hitPoint.y);
-            Alpha = BaseAlpha * strength * Mathf.Clamp01(1f - Height / FalloffHeight);
+            // C19a S1: Solid only gets a stronger shadow (0.45 -> 0.60) so it reads on the dark floor; Liquid/Gas keep 0.45.
+            float baseA = Mathf.Lerp(BaseAlpha, SolidBaseAlpha, total > 1e-3f ? ps / total : 1f);
+            Alpha = baseA * strength * Mathf.Clamp01(1f - Height / FalloffHeight);
 
             // Lie on the surface (flat on near-horizontal ground, else follow the normal), 0.02 m off it.
             if (normal.y < 0.8f) normal = Vector3.up;

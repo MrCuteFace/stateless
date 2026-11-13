@@ -30,6 +30,10 @@ namespace Stateless.FX
         private static readonly int GlowId = Shader.PropertyToID("_Glow");
         private static readonly int OffsetId = Shader.PropertyToID("_Offset");
         private static readonly int RimAlphaId = Shader.PropertyToID("_RimAlpha");
+        private static readonly int RoundId = Shader.PropertyToID("_Round");
+        private static readonly int HaloKId = Shader.PropertyToID("_HaloK");
+        private static readonly int HaloAId = Shader.PropertyToID("_HaloA");
+        private static readonly int FadeId = Shader.PropertyToID("_Fade");
         private static readonly int EyeColorId = Shader.PropertyToID("_EyeColor");
 
         public Renderer EyeLRenderer => eyeL;
@@ -301,7 +305,7 @@ namespace Stateless.FX
         }
 
         private Vector3 _aw;
-        private float _solidShift, _size, _open, _glow, _boost;
+        private float _solidShift, _size, _open, _glow, _boost, _round = 0.45f, _haloK = 6f, _haloA = 0.35f, _fade = 1f;
 
         private void OnBeginCamera(ScriptableRenderContext ctx, Camera cam)
         {
@@ -362,7 +366,25 @@ namespace Stateless.FX
             Vector3 centre = pos + right * _solidShift;
             Centre = centre;
             float half = _spacing * 0.5f;
-            float s = quadScale * _size;
+            // C19a E1: Gas eyes are 0.6x (they were huge square slabs); Solid keeps size 1.
+            float s = quadScale * _size * Mathf.Lerp(1f, 0.6f, w.z);
+            // C19a E1: rounder corners (Solid 0.45 approved, Liquid 0.55, Gas 0.8 = soft pill) and a softer, weaker halo in Gas.
+            _round = w.x * 0.45f + w.y * 0.55f + w.z * 0.8f;
+            _haloK = w.x * 6f + w.y * 6f + w.z * 3.5f;
+            _haloA = w.x * 0.35f + w.y * 0.35f + w.z * 0.22f;
+            // C19a E2: Solid head turn (idle fidget): fade the eyes out by the visor's horizontal facing angle to the camera
+            // (cos 0.5 = 60 deg full, cos 0.25 = 75 deg gone), so the flat quads never stick out past the glass silhouette.
+            _fade = 1f;
+            if (w.x > 0f && cam != null)
+            {
+                Vector3 f = new Vector3(normal.x, 0f, normal.z);
+                Vector3 c = new Vector3(camPos.x - pos.x, 0f, camPos.z - pos.z);
+                if (f.sqrMagnitude > 1e-6f && c.sqrMagnitude > 1e-6f)
+                {
+                    float vis = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 0.5f, Vector3.Dot(f.normalized, c.normalized)));
+                    _fade = Mathf.Lerp(1f, vis, w.x);
+                }
+            }
 
             // shape offset (look) inside the quad for Liquid and Gas: 10 % of the eye width toward the look direction
             float slide = (w.y + w.z) * 0.12f;
@@ -384,6 +406,10 @@ namespace Stateless.FX
             _mpb.SetFloat(GlowId, _glow);
             _mpb.SetVector(OffsetId, new Vector4(off.x, off.y, 0f, 0f));
             _mpb.SetFloat(RimAlphaId, _rim);
+            _mpb.SetFloat(RoundId, _round);
+            _mpb.SetFloat(HaloKId, _haloK);
+            _mpb.SetFloat(HaloAId, _haloA);
+            _mpb.SetFloat(FadeId, _fade);
             _mpb.SetColor(EyeColorId, new Color(_baseColor.r * _boost, _baseColor.g * _boost, _baseColor.b * _boost, 1f));
             r.SetPropertyBlock(_mpb);
         }

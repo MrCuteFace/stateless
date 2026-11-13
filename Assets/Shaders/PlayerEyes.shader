@@ -11,6 +11,10 @@ Shader "Stateless/PlayerEyes"
         _Open("Openness (0..1.4)", Range(0.0, 1.4)) = 1.0
         _Glow("Glow (0 = invisible)", Range(0.0, 2.0)) = 1.0
         _Offset("Shape offset in the quad", Vector) = (0, 0, 0, 0)
+        _Round("Corner radius / smaller half-size (C19a E1)", Range(0.0, 1.0)) = 0.45
+        _HaloK("Halo falloff (higher = tighter)", Range(1.0, 12.0)) = 6.0
+        _HaloA("Halo strength", Range(0.0, 1.0)) = 0.35
+        _Fade("Visor-facing fade (C19a E2)", Range(0.0, 1.0)) = 1.0
     }
 
     SubShader
@@ -42,6 +46,10 @@ Shader "Stateless/PlayerEyes"
                 half _RimAlpha;
                 half _Open;
                 half _Glow;
+                half _Round;
+                half _HaloK;
+                half _HaloA;
+                half _Fade;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -63,15 +71,15 @@ Shader "Stateless/PlayerEyes"
                 float2 p = (i.uv * 2.0 - 1.0) - _Offset.xy;
                 float2 b = float2(0.62, 0.78 * saturate(_Open / 1.4) * 1.4);
                 b.y = max(b.y, 0.012);                                  // a closed eye stays a thin line, never a gap
-                float  r = 0.45 * min(b.x, b.y);
+                float  r = _Round * min(b.x, b.y);
                 float  d = length(max(abs(p) - b + r, 0.0)) - r;       // < 0 inside
                 float core = smoothstep(0.04, -0.04, d);
                 float rim  = smoothstep(0.22, 0.14, d) * _RimAlpha;
-                float halo = exp(-max(d, 0.0) * 6.0) * 0.35;
+                float halo = exp(-max(d, 0.0) * _HaloK) * _HaloA;
                 float3 col = lerp(_RimColor.rgb, _EyeColor.rgb, saturate(core + halo * (1.0 - _RimAlpha)));
                 float2 q   = abs(i.uv * 2.0 - 1.0);
                 float  edge = smoothstep(1.0, 0.8, max(q.x, q.y));     // the halo fades out before the quad border: no square edge under bloom
-                float  a   = saturate(max(core + halo, rim)) * saturate(_Glow) * edge;
+                float  a   = saturate(max(core + halo, rim)) * saturate(_Glow) * edge * _Fade;
                 col *= _Glow;
                 return half4(col, a);
             }

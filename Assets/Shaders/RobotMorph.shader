@@ -242,6 +242,13 @@ Shader "Stateless/RobotMorph"
                 half4 albedoAlpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 half3 albedo = albedoAlpha.rgb * _BaseColor.rgb;
                 albedo = lerp(albedo, _Tint.rgb, _TintAmount);
+                // C19a W1: partly dissolved fragments read as glowing coloured matter, not blown-out white shells:
+                // albedo drifts toward the edge HUE (orange death/reform, cyan liquid, violet gas) as the dissolve grows,
+                // and front faces get a wider soft emissive falloff (about 3x the hard edge width) in the same hue.
+                half3 edgeHue = _EdgeColor.rgb / max(max(_EdgeColor.r, max(_EdgeColor.g, _EdgeColor.b)), 1e-3);
+                edgeHue = saturate((edgeHue - min(edgeHue.r, min(edgeHue.g, edgeHue.b)) * 0.85) / max(1.0 - min(edgeHue.r, min(edgeHue.g, edgeHue.b)) * 0.85, 1e-3));   // pale edges (violet-white) -> real violet, not white
+                half dActive = step(0.001, _Dissolve);
+                albedo = lerp(albedo, edgeHue * 0.8, 0.5 * saturate(_Dissolve * 3.0) * dActive);
 
                 SurfaceData surfaceData = (SurfaceData)0;
                 surfaceData.albedo = albedo;
@@ -252,7 +259,8 @@ Shader "Stateless/RobotMorph"
                 surfaceData.occlusion = 1.0;
                 surfaceData.alpha = 1.0;
                 half edge = (1.0 - smoothstep(0.0, max(_EdgeWidth, 1e-4), d)) * step(0.001, _Dissolve);
-                surfaceData.emission = _EmissionColor.rgb + _Tint.rgb * (0.6 * _TintAmount) + _EdgeColor.rgb * edge;
+                half soft = (1.0 - smoothstep(0.0, max(_EdgeWidth * 3.5, 1e-4), d)) * dActive;
+                surfaceData.emission = _EmissionColor.rgb + _Tint.rgb * (0.6 * _TintAmount) + _EdgeColor.rgb * edge + edgeHue * (0.9 * soft);
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = input.positionWS;
