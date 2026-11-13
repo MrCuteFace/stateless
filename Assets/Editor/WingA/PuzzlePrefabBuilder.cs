@@ -186,6 +186,7 @@ namespace Stateless.EditorTools
             WingAKit.SetRefs(lamp, "renderers", pad.GetComponent<Renderer>());
             WingAKit.SetValue(lamp, "onEmission", Hex("#FF9B2F") * 1.6f);
             WingAKit.SetRef(lamp, "accentLight", light);
+            Feedback(root, PuzzleFeedback.Kind.Plate, null, null, null, null, null, Color.white);
             Save(root, "PressurePlate");
         }
 
@@ -368,6 +369,7 @@ namespace Stateless.EditorTools
             var d = root.AddComponent<SlidingDoor>();
             WingAKit.SetValue(d, "slideDistance", -3.05f);
             WingAKit.SetValue(d, "openDuration", 1.1f);
+            Feedback(root, PuzzleFeedback.Kind.Door, null, null, null, null, null, Color.white);
             Save(root, "BlastDoor");
         }
 
@@ -379,6 +381,7 @@ namespace Stateless.EditorTools
             var d = root.AddComponent<SlidingDoor>();
             WingAKit.SetValue(d, "slideDistance", -1.3f);
             WingAKit.SetValue(d, "openDuration", 0.6f);
+            Feedback(root, PuzzleFeedback.Kind.Door, null, null, null, null, null, Color.white);
             Save(root, "VentShutter");
         }
 

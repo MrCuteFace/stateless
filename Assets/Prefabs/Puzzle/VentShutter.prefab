@@ -98,6 +98,7 @@ GameObject:
   - component: {fileID: 4094707177305817195}
   - component: {fileID: 7378219186491092835}
   - component: {fileID: 1704369650767410349}
+  - component: {fileID: 8497530594330549969}
   m_Layer: 8
   m_Name: VentShutter
   m_TagString: Untagged
@@ -157,3 +158,23 @@ MonoBehaviour:
   slideDistance: -1.3
   openDuration: 0.6
   colliderDisableProgress: 0.7
+--- !u!114 &8497530594330549969
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8117597835477961439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd7cad251bd6f754d8adc2557350ecd7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: 11
+  streams: []
+  bursts: []
+  accentLight: {fileID: 0}
+  glowRenderer: {fileID: 0}
+  glowMaterial: 
+  glowColor: {r: 1, g: 1, b: 1, a: 1}
+  glowColorAlt: {r: 0.90588236, g: 3, b: 1.8117647, a: 3}

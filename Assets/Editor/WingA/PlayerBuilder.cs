@@ -201,6 +201,7 @@ namespace Stateless.EditorTools
             root.AddComponent<PlayerMotor>();
             var carry = root.AddComponent<PlayerCarry>();
             root.AddComponent<PlayerRespawn>();
+            root.AddComponent<Stateless.FX.PlayerAudio>();
 
             // Tuning = PlayerStateMachine code defaults, except liquid radius 0.30 / height 0.60.
             var so = new SerializedObject(sm);

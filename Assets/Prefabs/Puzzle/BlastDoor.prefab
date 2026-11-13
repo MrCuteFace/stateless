@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 3311810593419692329}
   - component: {fileID: 4020731537488486939}
   - component: {fileID: 6273785753848896621}
+  - component: {fileID: 4272557003853792636}
   m_Layer: 8
   m_Name: BlastDoor
   m_TagString: Untagged
@@ -70,6 +71,26 @@ MonoBehaviour:
   slideDistance: -3.05
   openDuration: 1.1
   colliderDisableProgress: 0.7
+--- !u!114 &4272557003853792636
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1860484001994270299}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd7cad251bd6f754d8adc2557350ecd7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: 11
+  streams: []
+  bursts: []
+  accentLight: {fileID: 0}
+  glowRenderer: {fileID: 0}
+  glowMaterial: 
+  glowColor: {r: 1, g: 1, b: 1, a: 1}
+  glowColorAlt: {r: 0.90588236, g: 3, b: 1.8117647, a: 3}
 --- !u!1 &7250439373061909568
 GameObject:
   m_ObjectHideFlags: 0

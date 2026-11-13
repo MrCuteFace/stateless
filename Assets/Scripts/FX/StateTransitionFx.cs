@@ -11,7 +11,7 @@ namespace Stateless.FX
     /// Signature state-shift feedback (PLAN 6.2): scale pop on the incoming visual, particle burst,
     /// floor ring, FOV kick, vignette pulse on forced shifts, refused-shift shake, landing squash,
     /// death burst and reversed respawn ring. Gameplay code never references this class.
-    /// SFX hooks are not wired here (SfxPlayer is a later ticket).
+    /// Sound hooks (T31): shift_solid/liquid/gas, deny, death.
     /// </summary>
     [DefaultExecutionOrder(100)]
     public class StateTransitionFx : MonoBehaviour
@@ -96,6 +96,8 @@ namespace Stateless.FX
             if (_cam == null) _cam = FindFirstObjectByType<FollowCamera>();
             if (_cam != null) _cam.KickFov(fovKick, fovKickDuration);
             if (forced) PulseVignette(0.45f, 0.10f, 0.40f);
+            SfxPlayer.Play(next == MatterState.Solid ? "shift_solid" : next == MatterState.Liquid ? "shift_liquid" : "shift_gas",
+                           transform.position);
         }
 
         private void Pop(Transform t)
@@ -221,6 +223,7 @@ namespace Stateless.FX
         // ------------------------------------------------------------ refused / landing / death
         private void OnRefused(MatterState wanted)
         {
+            SfxPlayer.Play("deny", transform.position);
             var t = VisualOf(_machine.CurrentState);
             if (t == null) return;
             if (_shakeRoutine != null) StopCoroutine(_shakeRoutine);
@@ -284,6 +287,7 @@ namespace Stateless.FX
         private void OnDied(string message)
         {
             _dead = true;
+            SfxPlayer.Play("death", transform.position);
             Burst(transform.position + Vector3.up * 0.7f, ColorOf(_machine.CurrentState), 40);
             foreach (var s in new[] { MatterState.Solid, MatterState.Liquid, MatterState.Gas })
             {

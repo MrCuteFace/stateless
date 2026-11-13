@@ -6,11 +6,11 @@ namespace Stateless.FX
     /// <summary>
     /// Visual feedback for one puzzle prefab (PLAN 6.3, T30). One component per prefab; the Kind picks the behaviour and the
     /// builder wires particle systems / light / glow material. Subscribes to the gameplay events only; gameplay never
-    /// references this class. Sound calls are added in T31.
+    /// references this class. Sound calls (T31) use SfxPlayer.
     /// </summary>
     public class PuzzleFeedback : MonoBehaviour
     {
-        public enum Kind { Crate, LiquidSocket, LiveWire, Lever, Fan, Heater, Cooler, Drain, Fuse, FuseSocket }
+        public enum Kind { Crate, LiquidSocket, LiveWire, Lever, Fan, Heater, Cooler, Drain, Fuse, FuseSocket, Plate, Door }
 
         [SerializeField] private Kind kind;
         [Tooltip("Particle systems toggled by the element state (haze, streaks, dust ring, crate dust).")]
@@ -38,6 +38,9 @@ namespace Stateless.FX
         private DoorSocket _socket;
         private Rigidbody _rb;
         private Carryable _carry;
+        private SlidingDoor _door;
+        private AudioSource _fanLoop;
+        private float _scrapeT;
 
         private float _glow;        // 0..1 smoothed state
         private float _flash;       // seconds of light flash left
@@ -65,6 +68,7 @@ namespace Stateless.FX
             _socket = GetComponent<DoorSocket>();
             _rb = GetComponent<Rigidbody>();
             _carry = GetComponent<Carryable>();
+            _door = GetComponent<SlidingDoor>();
             _flickerV = 1f;
         }
 
@@ -74,12 +78,13 @@ namespace Stateless.FX
             if (_hazard != null) { _hazard.Converted += OnConverted; _hazard.Killed += OnKilled; _hazard.ActiveChanged += OnActive; }
             if (_draft != null) _draft.RunningChanged += OnRunning;
             if (_socket != null) _socket.Inserted += OnInserted;
+            if (_door != null) _door.OpenChanged += OnDoor;
 
             // Initial state (no animation).
             switch (kind)
             {
                 case Kind.Heater: _glow = _hazard == null || _hazard.IsActive ? 1f : 0f; SetStreams(_glow > 0f); break;
-                case Kind.Fan: _glow = _draft == null || _draft.IsRunning ? 1f : 0f; SetStreams(_glow > 0f); break;
+                case Kind.Fan: _glow = _draft == null || _draft.IsRunning ? 1f : 0f; SetStreams(_glow > 0f); UpdateFanLoop(_glow > 0f); break;
                 case Kind.LiquidSocket: case Kind.Lever: _glow = _source != null && _source.IsActive ? 1f : 0f; break;
                 case Kind.FuseSocket: _glow = _socket != null && _socket.IsFilled ? 1f : 0f; break;
                 case Kind.Crate: SetStreams(false); break;
@@ -92,6 +97,8 @@ namespace Stateless.FX
             if (_hazard != null) { _hazard.Converted -= OnConverted; _hazard.Killed -= OnKilled; _hazard.ActiveChanged -= OnActive; }
             if (_draft != null) _draft.RunningChanged -= OnRunning;
             if (_socket != null) _socket.Inserted -= OnInserted;
+            if (_door != null) _door.OpenChanged -= OnDoor;
+            if (_fanLoop != null) _fanLoop.Stop();
         }
 
         private void OnDestroy()
@@ -106,23 +113,44 @@ namespace Stateless.FX
             {
                 Emit(1, 1);   // ripple ring
                 Emit(0, 16);  // droplets
+                Sfx("fill");
             }
+            else if (kind == Kind.Plate) Sfx(on ? "plate_down" : "plate_up");
+            else if (kind == Kind.Lever && on) Sfx("lever");
         }
 
         private void OnConverted(Stateless.Player.MatterState from, Stateless.Player.MatterState to)
         {
-            if (kind == Kind.LiveWire) { Emit(0, 30); _flash = 0.1f; }
-            else if (kind == Kind.Cooler) Emit(0, 20);
-            else if (kind == Kind.Heater) Emit(0, 0);
+            if (kind == Kind.LiveWire) { Emit(0, 30); _flash = 0.1f; Sfx("zap"); }
+            else if (kind == Kind.Cooler) { Emit(0, 20); Sfx("frost"); }
+            else if (kind == Kind.Heater) { Emit(0, 0); Sfx("hiss"); }
         }
 
-        private void OnKilled() { if (kind == Kind.Drain) Emit(0, 24); }
+        private void OnKilled() { if (kind == Kind.Drain) { Emit(0, 24); Sfx("drain"); } }
 
-        private void OnActive(bool active) { if (kind == Kind.Heater) SetStreams(active); }
+        private void OnActive(bool active) { if (kind == Kind.Heater) { SetStreams(active); if (!active) Sfx("power_down", 0.6f); } }
 
-        private void OnRunning(bool running) { if (kind == Kind.Fan) SetStreams(running); }
+        private void OnRunning(bool running)
+        {
+            if (kind != Kind.Fan) return;
+            SetStreams(running);
+            UpdateFanLoop(running);
+            if (!running) Sfx("power_down", 0.6f);
+        }
 
-        private void OnInserted() { if (kind == Kind.FuseSocket) Emit(0, 20); }
+        private void UpdateFanLoop(bool running)
+        {
+            if (_fanLoop == null && running) _fanLoop = SfxPlayer.Loop("fan_loop", transform);
+            if (_fanLoop == null) return;
+            if (running && !_fanLoop.isPlaying) _fanLoop.Play();
+            else if (!running && _fanLoop.isPlaying) _fanLoop.Stop();
+        }
+
+        private void OnDoor(bool open) => Sfx(open ? "door_open" : "shutter");
+
+        private void Sfx(string id, float volume = 1f) => SfxPlayer.Play(id, transform.position, volume);
+
+        private void OnInserted() { if (kind == Kind.FuseSocket) { Emit(0, 20); Sfx("socket"); } }
 
         // ---------- helpers ----------
         private void Emit(int index, int count)
@@ -188,6 +216,8 @@ namespace Stateless.FX
             float speed = v.magnitude;
             var em = streams[0].emission;
             em.enabled = speed > 0.3f;
+            _scrapeT -= Time.deltaTime;
+            if (speed > 0.3f && _scrapeT <= 0f) { _scrapeT = 0.22f; Sfx("scrape", Mathf.Clamp01(speed / 3f) * 0.6f); }
             if (speed > 0.3f)
             {
                 // Trailing edge of the crate (half-width 0.98), on the floor.

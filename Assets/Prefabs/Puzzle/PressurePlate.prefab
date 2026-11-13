@@ -109,6 +109,7 @@ GameObject:
   - component: {fileID: 896838592529900647}
   - component: {fileID: 596425494613354296}
   - component: {fileID: 5812465702741457068}
+  - component: {fileID: 4870282452527992547}
   m_Layer: 9
   m_Name: PressurePlate
   m_TagString: Untagged
@@ -192,6 +193,26 @@ MonoBehaviour:
   onEmission: {r: 1.6, g: 0.9725491, b: 0.29490197, a: 1.6}
   accentLight: {fileID: 9178936549175238976}
   rate: 10
+--- !u!114 &4870282452527992547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2789011999727048126}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd7cad251bd6f754d8adc2557350ecd7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: 10
+  streams: []
+  bursts: []
+  accentLight: {fileID: 0}
+  glowRenderer: {fileID: 0}
+  glowMaterial: 
+  glowColor: {r: 1, g: 1, b: 1, a: 1}
+  glowColorAlt: {r: 0.90588236, g: 3, b: 1.8117647, a: 3}
 --- !u!1 &8546983458353776231
 GameObject:
   m_ObjectHideFlags: 0
