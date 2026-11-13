@@ -1,8 +1,8 @@
 # Lead notes for implementation agents (read before your ticket)
 
 - You execute exactly ONE ticket from `Docs/PLAN.md`. Read PLAN section 0, your ticket in section 7, and every section your ticket references. Don't do other tickets' work, don't touch files outside your ticket. Don't `git commit` (the lead commits).
-- **Unity lane:** load the `unity:unity-cli` skill first. The Editor is open on this project (PID 39628). Every call: `unity command <group> <name> ... --caller plugin --skill unity-cli --no-banner`, run from `D:\Unity\Unity Code\Stateless`. Run C# with `unity command script eval --code "..."`. After writing C#: `unity command script recompile`, then poll its status.
-- **Throttled Editor:** if `unity status --format json` isn't "ready" (Compiling/Importing dialog), the Editor is unfocused: run PowerShell `(New-Object -ComObject WScript.Shell).AppActivate(39628)` and poll every ~5 s. New files may need `AssetDatabase.Refresh()` via eval.
+- **Unity lane:** load the `unity:unity-cli` skill first. The Editor is open on this project (PID 22628 (was 39628 before restart)). Every call: `unity command <group> <name> ... --caller plugin --skill unity-cli --no-banner`, run from `D:\Unity\Unity Code\Stateless`. Run C# with `unity command script eval --code "..."`. After writing C#: `unity command script recompile`, then poll its status.
+- **Throttled Editor:** if `unity status --format json` isn't "ready" (Compiling/Importing dialog), the Editor is unfocused: run PowerShell `(New-Object -ComObject WScript.Shell).AppActivate(22628)` and poll every ~5 s. New files may need `AssetDatabase.Refresh()` via eval.
 - Tests: `unity command test ...` (discover args with `unity command test`). Play mode: `unity command editor.playmode start|stop`.
 - Never hand-edit `.unity` / `.prefab` / `.asset` YAML. Generated content comes from Editor builder scripts in `Assets/Editor/WingA/`.
 - Colour space is **Linear**: compare material colours via `.gamma` (T05).
@@ -63,3 +63,5 @@
 - T36 ✓ Real-input smoke (Keyboard.current; queue events via InputSystem.QueueStateEvent for pressed keys). BUGFIX: slot spawnLocal was (0,0,0) → R/respawn fell through floor; now (0,0.1,-1.5). 55 final screenshots + CHECKLIST.md in Screenshots/WingA/final.
 - T37a ⏸ PAUSED by lead (user needed the PC). P1–P6 implemented, before/after shots in Screenshots/WingA/T37/, but the final full-suite run was NOT confirmed. On resume: review T37/ shots, run the full PlayMode suite, fix any failures, then mark ✓.
 - NEXT after T37a: character-feel milestone per Docs/CHARACTER_PLAN.md (Fable). It replaces T37b P7–P12.
+## Character milestone (Docs/CHARACTER_PLAN.md) log
+- C03 ✓ Robot_Rigged.fbx (23 bones, 1.65 m, robot_rig.blend is the source). Arm joints at z 1.037. Eye bones EyeL/EyeR non-deform at (±0.091,−0.195,1.444) Blender coords. Keep crouch depth < 0.35 m. LEAD WATCH: shoulder-top slivers when arms lowered — evaluate at gameplay distance in C10; fix weights if visible.
