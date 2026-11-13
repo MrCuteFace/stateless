@@ -1,0 +1,63 @@
+using UnityEditor;
+using UnityEngine;
+using Stateless.World;
+
+namespace Stateless.EditorTools
+{
+    /// <summary>Chamber 3 "Updraft" (PLAN 3.3, T24): vent divider, fan draft over a cooling grate, lever on a pedestal, exit door.</summary>
+    public static class Chamber3Builder
+    {
+        public const string PrefabPath = "Assets/Prefabs/Chambers/Chamber_03_Updraft.prefab";
+        const float Depth = 12f;
+
+        [MenuItem("Stateless/Build/Chamber 3")]
+        public static void Build()
+        {
+            var root = new GameObject("Chamber_03_Updraft");
+
+            WingAKit.Shell(root.transform, Depth, includeSouthWall: false);
+            root.transform.Find("Checkpoint").GetComponent<Checkpoint>().ChamberIndex = 2;
+            var door = WingAKit.ExitDoor(root.transform, Depth);
+            door.name = "Door_3";
+
+            // Divider at z = -5, full height; the vent (x 0.2..1.8, y 2.6..3.8) is the only opening.
+            var div = new GameObject("Divider").transform;
+            div.SetParent(root.transform, false);
+            foreach (float x in new[] { 5f, 3f, -1f, -3f, -5f })
+                WingAKit.Place("Wall_2m", div, new Vector3(x, 0f, -5f), 0f, "Divider_Wall_" + x);
+            WingAKit.Place("Wall_Vent_2m", div, new Vector3(1f, 0f, -5f), 0f, "Divider_Vent");
+
+            WingAKit.Place("Pedestal_2", root.transform, new Vector3(4f, 0f, -10.75f), 0f, "Pedestal_3");
+
+            var lever = WingAKit.Place<ReleaseLever>("Lever", root.transform, new Vector3(4f, 2.5f, -10.75f), 0f, "Lever_3");
+            var lbc = lever.GetComponent<BoxCollider>();
+            lbc.center = new Vector3(0f, 0.7f, 0f);
+            lbc.size = new Vector3(1.6f, 1.4f, 1.6f);
+            WingAKit.SetValue(lever, "latching", true);
+
+            // Fan at the ceiling; draft box centre (3, 2, -8), size 3 x 4 x 3 (local centre y = -2 from the fan origin).
+            var fan = WingAKit.Place<DraftZone>("CeilingFan", root.transform, new Vector3(3f, 4f, -8f), 0f, "Fan_3");
+            var fbc = fan.GetComponent<BoxCollider>();
+            fbc.center = new Vector3(0f, -2f, 0f);
+            fbc.size = new Vector3(3f, 4f, 3f);
+
+            var cooler = WingAKit.Place("CoolingGrate", root.transform, new Vector3(3f, 0f, -8f), 0f, "Cooler_3");
+            var cbc = cooler.GetComponent<BoxCollider>();
+            cbc.center = new Vector3(0f, 0.3f, 0f);
+            cbc.size = new Vector3(3f, 0.6f, 3f);
+
+            var lamp = WingAKit.Place<SignalLamp>("IndicatorLamp", root.transform, new Vector3(0f, 3.5f, -11.74f), 0f, "Lamp_3A");
+            WingAKit.Gate(root.transform, "Gate_Exit_3", SignalGate.Mode.All, new SignalSource[] { lever }, door, lamp);
+
+            WingAKit.Cable(root.transform, "Cable_3", lever,
+                new Vector2(2.9f, -10.75f), new Vector2(2.9f, -11.4f), new Vector2(1.5f, -11.4f));
+
+            WingAKit.PlaceSign(root.transform, "SM_Sign_3", "Sign_3", new Vector3(1f, 1.6f, -4.74f));
+            WingAKit.PlaceSign(root.transform, "SM_Sign_Space", "Sign_Space", new Vector3(-1f, 1.6f, -4.74f));
+
+            WingAKit.SavePrefab(root, PrefabPath);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Chamber3Builder] built " + PrefabPath);
+        }
+    }
+}

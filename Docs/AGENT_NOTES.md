@@ -42,3 +42,4 @@
   4. Tests: CreateWithPrefabPlayer(40f), chamber under _room.Root, ChamberManager on inactive GO with slots via reflection (slot N real + slot N+1 dummy), dummy Checkpoint at next origin, Teleport to CurrentSpawnWorld, wait 0.4 s. Run with --filter ChamberN.
   5. Screenshots: LookDev in play mode, destroy Divider + Shell_Root, hide Shell/Wall_South for gameplay shot; top-down Euler(90,180,0) at y=22.
 - T23 ✓ Chamber 2 (Chamber2Builder.Build). WingAKit.PlaceSign is public now. Capture tests: add --include-explicit true --filter Capture_TNN. LEAD NOTE for T33: C2 south half is bare floor — dressing should add interest there (props against walls, floor markings).
+- T24 ✓ Chamber 3, suite 45/45. Gas FlyTo feet y 2.8 via vents; lever target x 3.6 (tolerance). LEAD NOTE for T34: from C3 south half, the north-half puzzle (fan/lever) is hidden behind the 4 m divider — check camera/readability; consider glass panels or higher pitch.
