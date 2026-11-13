@@ -39,6 +39,9 @@ namespace Stateless.Cameras
         [SerializeField] private float targetHeightOffset = 0.9f;
         [SerializeField] private LayerMask occluderMask = ~0;
 
+        [Tooltip("FadeWithEnvironment props (blast doors, door-head lamps, fans) are tested against the camera-to-player cast with this extra margin around their bounds (look-ahead casts use none, so a chamber's own exit door doesn't fade while observing), because they hide the player by overlapping on screen, not only by sitting exactly on the line.")]
+        [SerializeField] private float markerPadding = 1.4f;
+
         [Header("Observation (look-ahead)")]
         [Tooltip("Also fade walls between the camera and points further north, so the player can observe the far half of a chamber before acting (GDD: Observe, Formulate, Execute).")]
         [SerializeField] private bool observeAhead = true;
@@ -60,6 +63,7 @@ namespace Stateless.Cameras
         [SerializeField] private float fadeInRate = 6f;
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
         private static readonly int SurfaceId = Shader.PropertyToID("_Surface");
         private static readonly int BlendId = Shader.PropertyToID("_Blend");
         private static readonly int SrcBlendId = Shader.PropertyToID("_SrcBlend");
@@ -76,10 +80,13 @@ namespace Stateless.Cameras
             public float Alpha = 1f;
             public bool HitThisFrame;
             public bool Swapped;
+            /// <summary>Marker props: private twin materials (no property block), alpha and emission written per material.</summary>
+            public bool PerRenderer;
         }
 
         private readonly Dictionary<Renderer, Occluder> _occluders = new Dictionary<Renderer, Occluder>();
         private readonly Dictionary<Material, Material> _twins = new Dictionary<Material, Material>();
+        private readonly Dictionary<Renderer, Material[]> _privateTwins = new Dictionary<Renderer, Material[]>();
         private readonly List<Renderer> _finished = new List<Renderer>();
         private readonly RaycastHit[] _hits = new RaycastHit[32];
         private MaterialPropertyBlock _block;
@@ -144,7 +151,7 @@ namespace Stateless.Cameras
             float span = distance - playerClearance;
             if (span <= 0f) return;
 
-            CastAndMark(origin, delta / distance, span);
+            CastAndMark(origin, delta / distance, span, markerPadding);
             if (observeAhead) MarkObservationOccluders(origin);
         }
 
@@ -172,16 +179,18 @@ namespace Stateless.Cameras
                     Vector3 d = aim - origin;
                     float dist = d.magnitude;
                     if (dist < 0.5f) continue;
-                    CastAndMark(origin, d / dist, dist - 0.1f);
+                    CastAndMark(origin, d / dist, dist - 0.1f, 0f);
                 }
             }
         }
 
-        private void CastAndMark(Vector3 origin, Vector3 dir, float span)
+        private void CastAndMark(Vector3 origin, Vector3 dir, float span, float markerPad)
         {
             int count = Physics.SphereCastNonAlloc(
                 origin, castRadius, dir, _hits, span,
                 occluderMask, QueryTriggerInteraction.Ignore);
+
+            MarkMarkers(origin, dir, span, markerPad);
 
             for (int i = 0; i < count; i++)
             {
@@ -202,7 +211,35 @@ namespace Stateless.Cameras
             }
         }
 
-        private Occluder Build(Renderer r)
+        /// <summary>Same cast, tested against the bounds of FadeWithEnvironment props (no collider needed).</summary>
+        private void MarkMarkers(Vector3 origin, Vector3 dir, float span, float pad)
+        {
+            var all = FadeWithEnvironment.All;
+            var ray = new Ray(origin, dir);
+            for (int m = 0; m < all.Count; m++)
+            {
+                var rs = all[m].Renderers;
+                for (int k = 0; k < rs.Length; k++)
+                {
+                    var r = rs[k];
+                    if (r == null || !r.enabled) continue;
+                    Bounds b = r.bounds;
+                    b.Expand((castRadius + pad) * 2f);
+                    if (!b.Contains(origin) && !(b.IntersectRay(ray, out float d) && d <= span)) continue;
+
+                    Occluder occ;
+                    if (!_occluders.TryGetValue(r, out occ))
+                    {
+                        occ = Build(r, true);
+                        if (occ == null) continue;
+                        _occluders.Add(r, occ);
+                    }
+                    occ.HitThisFrame = true;
+                }
+            }
+        }
+
+        private Occluder Build(Renderer r, bool perRenderer = false)
         {
             var opaque = r.sharedMaterials;
             if (opaque == null || opaque.Length == 0) return null;
@@ -212,13 +249,24 @@ namespace Stateless.Cameras
             for (int i = 0; i < opaque.Length; i++)
             {
                 if (opaque[i] == null) return null;
-                faded[i] = TransparentTwin(opaque[i]);
+                faded[i] = perRenderer ? null : TransparentTwin(opaque[i]);
                 colors[i] = opaque[i].HasProperty(BaseColorId)
                     ? opaque[i].GetColor(BaseColorId)
                     : Color.white;
             }
 
-            return new Occluder { Renderer = r, Opaque = opaque, Faded = faded, BaseColors = colors };
+            if (perRenderer)
+            {
+                Material[] own;
+                if (!_privateTwins.TryGetValue(r, out own) || own == null || own.Length != opaque.Length || own[0] == null)
+                {
+                    own = new Material[opaque.Length];
+                    for (int i = 0; i < opaque.Length; i++) own[i] = MakeTransparent(opaque[i]);
+                    _privateTwins[r] = own;
+                }
+                faded = own;
+            }
+            return new Occluder { Renderer = r, Opaque = opaque, Faded = faded, BaseColors = colors, PerRenderer = perRenderer };
         }
 
         /// <summary>
@@ -230,7 +278,14 @@ namespace Stateless.Cameras
             Material twin;
             if (_twins.TryGetValue(source, out twin) && twin != null) return twin;
 
-            twin = new Material(source) { name = source.name + " (Faded)" };
+            twin = MakeTransparent(source);
+            _twins[source] = twin;
+            return twin;
+        }
+
+        private static Material MakeTransparent(Material source)
+        {
+            var twin = new Material(source) { name = source.name + " (Faded)" };
             twin.SetFloat(SurfaceId, 1f); // URP: 0 = Opaque, 1 = Transparent
             twin.SetFloat(BlendId, 0f);   // Alpha blend
             twin.SetInt(SrcBlendId, (int)BlendMode.SrcAlpha);
@@ -240,8 +295,6 @@ namespace Stateless.Cameras
             twin.DisableKeyword("_ALPHATEST_ON");
             twin.DisableKeyword("_ALPHAPREMULTIPLY_ON");
             twin.renderQueue = (int)RenderQueue.Transparent;
-
-            _twins[source] = twin;
             return twin;
         }
 
@@ -253,6 +306,20 @@ namespace Stateless.Cameras
                 occ.Swapped = true;
             }
 
+            if (occ.PerRenderer)
+            {
+                // Each slot keeps its own colour, and live emission (lamps, fan band) is mirrored from the real material.
+                for (int i = 0; i < occ.Faded.Length; i++)
+                {
+                    var src = occ.Opaque[i];
+                    if (src == null || occ.Faded[i] == null) continue;
+                    Color bc = src.HasProperty(BaseColorId) ? src.GetColor(BaseColorId) : Color.white;
+                    occ.Faded[i].SetColor(BaseColorId, new Color(bc.r, bc.g, bc.b, occ.Alpha));
+                    if (src.HasProperty(EmissionColorId)) occ.Faded[i].SetColor(EmissionColorId, src.GetColor(EmissionColorId));
+                }
+                return;
+            }
+
             occ.Renderer.GetPropertyBlock(_block);
             Color c = occ.BaseColors[0];
             _block.SetColor(BaseColorId, new Color(c.r, c.g, c.b, occ.Alpha));
@@ -262,7 +329,7 @@ namespace Stateless.Cameras
         private void Restore(Occluder occ)
         {
             if (occ.Renderer == null) return;
-            occ.Renderer.SetPropertyBlock(null);
+            if (!occ.PerRenderer) occ.Renderer.SetPropertyBlock(null);
             if (occ.Swapped)
             {
                 occ.Renderer.sharedMaterials = occ.Opaque;
@@ -285,6 +352,9 @@ namespace Stateless.Cameras
                 if (kv.Value != null) Destroy(kv.Value);
             }
             _twins.Clear();
+            foreach (var kv in _privateTwins)
+                if (kv.Value != null) foreach (var m in kv.Value) if (m != null) Destroy(m);
+            _privateTwins.Clear();
         }
     }
 }

@@ -99,10 +99,10 @@ namespace Stateless.EditorTools
             return 1f - SmoothStep(0.03f, 0.06f, d);
         }
 
-        // Vertical line, width 0.15 (half-width 0.075), soft ends.
+        // Vertical line filling the quad width with a soft falloff (the emitter keeps the quad thin), soft ends.
         static float Streak(float u, float v, float r)
         {
-            float across = 1f - SmoothStep(0.0375f, 0.075f, Mathf.Abs(u));
+            float across = 1f - SmoothStep(0.0f, 1.0f, Mathf.Abs(u)); // soft across the whole (thin) quad so a 0.06 m streak stays visible
             float along = 1f - SmoothStep(0.7f, 1.0f, Mathf.Abs(v));
             return across * along;
         }

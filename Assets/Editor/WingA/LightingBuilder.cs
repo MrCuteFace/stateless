@@ -130,9 +130,10 @@ namespace Stateless.EditorTools
             vp.name = "VoidPlane";
             UnityEngine.Object.DestroyImmediate(vp.GetComponent<Collider>());
             vp.transform.SetParent(root.transform, false);
-            vp.transform.position = new Vector3(0, -0.6f, 0);
+            // T37 P6: centred on the wing (chambers run z 0 to -70) and big enough to cover it with margin on every side.
+            vp.transform.position = new Vector3(0, -0.6f, -35f);
             vp.transform.rotation = Quaternion.Euler(90, 0, 0);
-            vp.transform.localScale = new Vector3(200, 200, 1);
+            vp.transform.localScale = new Vector3(240, 240, 1);
             var mr = vp.GetComponent<MeshRenderer>();
             mr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(VoidMatPath);
             mr.shadowCastingMode = ShadowCastingMode.Off;

@@ -42,11 +42,11 @@ namespace Stateless.Tests
             Assert.AreEqual(3, chips.childCount);
             yield return new WaitForSeconds(0.5f);
             Assert.AreEqual(1f, chips.GetChild(0).GetComponent<CanvasGroup>().alpha, 0.05f);
-            Assert.AreEqual(0.35f, chips.GetChild(1).GetComponent<CanvasGroup>().alpha, 0.05f);
+            Assert.AreEqual(0.55f, chips.GetChild(1).GetComponent<CanvasGroup>().alpha, 0.05f);
             p.TrySwitch(MatterState.Liquid);
             yield return new WaitForSeconds(0.6f);
             Assert.AreEqual(1f, chips.GetChild(1).GetComponent<CanvasGroup>().alpha, 0.05f);
-            Assert.AreEqual(0.35f, chips.GetChild(0).GetComponent<CanvasGroup>().alpha, 0.05f);
+            Assert.AreEqual(0.55f, chips.GetChild(0).GetComponent<CanvasGroup>().alpha, 0.05f);
             p.GetComponent<PlayerRespawn>().Kill("INCINERATED");
             yield return new WaitForSeconds(0.2f);
             Assert.AreEqual("INCINERATED", hud.transform.Find("DeathToast/Text").GetComponent<UnityEngine.UI.Text>().text);

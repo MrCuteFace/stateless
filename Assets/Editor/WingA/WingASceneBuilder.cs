@@ -35,6 +35,7 @@ namespace Stateless.EditorTools
             var data = camGo.AddComponent<UniversalAdditionalCameraData>();
             data.renderPostProcessing = true;
             data.antialiasing = AntialiasingMode.None;
+            data.dithering = true; // T37 P6: breaks up the banding in the dark void/vignette gradient
             cam.clearFlags = CameraClearFlags.SolidColor;
             ColorUtility.TryParseHtmlString("#0C1016", out var bg);
             cam.backgroundColor = bg;

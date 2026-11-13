@@ -17,6 +17,7 @@ namespace Stateless.UI
         static readonly Color Panel = new Color(0.169f, 0.204f, 0.251f, 0.92f); // M_Trim #2B3440
         static readonly Color Ink = new Color(0.047f, 0.063f, 0.086f, 1f);      // #0C1016
         static readonly Color Paper = new Color(0.851f, 0.871f, 0.894f, 1f);    // #D9DEE4
+        static readonly Color ChipText = new Color(0.902f, 0.922f, 0.941f, 1f);  // #E6EBF0
         static readonly Color Alert = new Color(1f, 0.231f, 0.188f, 1f);        // #FF3B30
 
         [SerializeField] private RectTransform[] chips = new RectTransform[3];
@@ -29,6 +30,9 @@ namespace Stateless.UI
         [SerializeField] private CanvasGroup endCard;
         [SerializeField] private Ugui.Text endTime;
         [SerializeField] private float toastSeconds = 1.5f;
+
+        /// <summary>Alpha of the two inactive chips (T37 P4: 0.35 was unreadable on bright walls).</summary>
+        public const float InactiveAlpha = 0.55f;
 
         private PlayerStateMachine _machine;
         private PlayerRespawn _respawn;
@@ -79,7 +83,7 @@ namespace Stateless.UI
             for (int i = 0; i < 3; i++)
             {
                 bool on = i == cur;
-                chipGroups[i].alpha = Mathf.Lerp(chipGroups[i].alpha, on ? 1f : 0.35f, k);
+                chipGroups[i].alpha = Mathf.Lerp(chipGroups[i].alpha, on ? 1f : InactiveAlpha, k);
                 float s = Mathf.Lerp(chips[i].localScale.x, on ? 1.15f : 1f, k);
                 chips[i].localScale = new Vector3(s, s, 1f);
                 _shake[i] = Mathf.Max(0f, _shake[i] - Time.unscaledDeltaTime);
@@ -166,6 +170,10 @@ namespace Stateless.UI
             var top = new Vector2(0.5f, 1f);
 
             // bottom-centre chip row
+            // T37 P4: dark backplate (#0C1016 at 60 %) behind the whole chip row so inactive chips stay legible on bright walls.
+            // A sibling drawn before the row (not a child), so the chips stay the row's first three children.
+            var plate = Rect("ChipBackplate", root.transform, bottom, bottom, bottom, new Vector2(0, 44), new Vector2(548, 80));
+            Img(plate.gameObject, new Color(Ink.r, Ink.g, Ink.b, 0.6f));
             var row = Rect("Chips", root.transform, bottom, bottom, bottom, new Vector2(0, 52), new Vector2(520, 64));
             hud.chips = new RectTransform[3]; hud.chipGroups = new CanvasGroup[3]; hud.chipFlash = new Ugui.Image[3];
             for (int i = 0; i < 3; i++)
@@ -178,7 +186,9 @@ namespace Stateless.UI
                 var fill = Rect("Fill", chip, Vector2.zero, Vector2.one, mid, Vector2.zero, Vector2.zero);
                 fill.offsetMin = new Vector2(4, 4); fill.offsetMax = new Vector2(-4, -4);
                 Img(fill.gameObject, colors[i]);
-                Txt("Label", fill, font, names[i], 26, FontStyle.Bold, Ink, TextAnchor.MiddleCenter);
+                var label = Txt("Label", fill, font, names[i], 26, FontStyle.Bold, ChipText, TextAnchor.MiddleCenter);
+                var outline = label.gameObject.AddComponent<Ugui.Outline>();
+                outline.effectColor = new Color(Ink.r, Ink.g, Ink.b, 0.9f); outline.effectDistance = new Vector2(1f, -1f);
                 hud.chips[i] = chip; hud.chipFlash[i] = fi;
                 hud.chipGroups[i] = chip.gameObject.AddComponent<CanvasGroup>();
             }

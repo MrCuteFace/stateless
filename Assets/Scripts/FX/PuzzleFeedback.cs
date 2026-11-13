@@ -206,7 +206,17 @@ namespace Stateless.FX
                 case Kind.Heater: UpdateHeater(dt); break;
                 case Kind.Fuse: UpdateFuse(); break;
                 case Kind.FuseSocket: UpdateFuseSocket(dt); break;
+                case Kind.Fan: UpdateFan(dt); break;
             }
+        }
+
+        private void UpdateFan(float dt)
+        {
+            if (_mats == null) return;
+            bool running = _draft == null || _draft.IsRunning;
+            _glow = Mathf.MoveTowards(_glow, running ? 1f : 0f, dt / 0.6f);
+            // glowColor already carries the x1.5; stopped = band emission off and base colour dimmed.
+            SetGlow(glowColor * _glow, Mathf.Lerp(0.3f, 1f, _glow));
         }
 
         private void UpdateCrate()

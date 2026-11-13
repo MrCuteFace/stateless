@@ -53,6 +53,8 @@ namespace Stateless.EditorTools
             Lit("M_Door",        "#56616F", 0.6f, 0.50f),
             new Spec { Name = "M_Glass", Hex = "#BFE9F5", Alpha = 0.18f, Metallic = 0f, Smoothness = 0.95f, Transparent = true },
             Lit("M_Hazard",      "#F2C230", 0f,   0.30f),
+            // T37 P5: blast-door chevrons. Lemon yellow with a touch of emission so they hold their hue in the door's shade (plain M_Hazard reads as Solid orange there).
+            Em("M_HazardDoor",   "#FFE21A", 0f,   0.30f, "#FFE21A", 0.35f),
             Black("M_AccentSolid",  "#FF9B2F", 0f, 0.40f),
             Lit("M_Crate",       "#E88A2A", 0.1f, 0.35f),
             Black("M_AccentLiquid", "#25C8F2", 0f, 0.50f),

@@ -273,17 +273,22 @@ namespace Stateless.EditorTools
         {
             var root = new GameObject("CeilingFan") { layer = L("Trigger") };
             Box(root, new Vector3(0, -2f, 0), new Vector3(2.4f, 4f, 2.4f), true);
-            Mesh(root.transform, "Housing", "SM_Fan", "Housing", L("Puzzle"));
+            var housing = Mesh(root.transform, "Housing", "SM_Fan", "Housing", L("Puzzle"));
             var blades = Mesh(root.transform, "Blades", "SM_Fan", "Blades", L("Puzzle"));
+            // T37 P3: thin violet additive streaks (T_Streak), stretched along the downward flow, ~30/s.
             var streaks = Particles(root.transform, "Streaks", "M_Particle_Streak", new Vector3(0, -0.6f, 0), new Vector3(2.2f, 0.1f, 2.2f),
-                60f, 0.4f, new Vector3(0, -9f, 0), 0.2f, new Color(1, 1, 1, 0.4f), true);
+                30f, 0.4f, new Vector3(0, -9f, 0), 0.05f, Hex("#B07CFF"), true);
             var floorDust = Burst(root.transform, "FloorDust", "M_Particle_Soft", new Vector3(0, -3.95f, 0), 0.9f, 1.4f, 0.8f, 0.55f, new Color(0.85f, 0.9f, 1f, 0.18f), 0f, 14f);
             var fsh = floorDust.shape; fsh.shapeType = ParticleSystemShapeType.Circle; fsh.radius = 0.9f; fsh.radiusThickness = 0f;
             var draft = root.AddComponent<DraftZone>();
             var spin = root.AddComponent<FanSpinner>();
             WingAKit.SetRef(spin, "blades", blades.transform);
             WingAKit.SetRef(spin, "zone", draft);
-            Feedback(root, PuzzleFeedback.Kind.Fan, new[] { streaks, floorDust }, null, null, null, null, Color.white);
+            // T37 P3: the housing accent band glows (x1.5 of the Gas accent) while running and goes dark when stopped.
+            Feedback(root, PuzzleFeedback.Kind.Fan, new[] { streaks, floorDust }, null, null, housing.GetComponent<Renderer>(), "M_AccentGas",
+                Hex("#B68CFF").linear * 1.5f);
+            // T37 P2: fades out of the camera's way like the environment (housing + blades are Puzzle layer).
+            root.AddComponent<Stateless.Cameras.FadeWithEnvironment>();
             Save(root, "CeilingFan");
         }
 
@@ -365,7 +370,14 @@ namespace Stateless.EditorTools
         {
             var root = new GameObject("BlastDoor") { layer = L("Puzzle") };
             Box(root, Vector3.zero, new Vector3(1.96f, 3f, 0.3f), false);
-            Mesh(root.transform, "Mesh", "SM_BlastDoor", null, L("Puzzle"));
+            var mesh = Mesh(root.transform, "Mesh", "SM_BlastDoor", null, L("Puzzle"));
+            // T37 P5: chevrons use the yellow/black hazard material, never the Solid orange accent.
+            var hazardDoor = AssetDatabase.LoadAssetAtPath<Material>(Mats + "M_HazardDoor.mat");
+            var mr = mesh.GetComponent<MeshRenderer>();
+            var mats = mr.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++) if (mats[i] != null && mats[i].name == "M_Hazard" && hazardDoor != null) mats[i] = hazardDoor;
+            mr.sharedMaterials = mats;
+            root.AddComponent<Stateless.Cameras.FadeWithEnvironment>(); // T37 P1
             var d = root.AddComponent<SlidingDoor>();
             WingAKit.SetValue(d, "slideDistance", -3.05f);
             WingAKit.SetValue(d, "openDuration", 1.1f);
@@ -430,7 +442,7 @@ namespace Stateless.EditorTools
                 // Wall-baked housing spans z 0.23..0.31; the disc sits 1 cm proud of it.
                 d.transform.localPosition = new Vector3(1f - i, 3.4f, 0.32f);
                 d.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                d.transform.localScale = new Vector3(0.24f, 0.01f, 0.24f);
+                d.transform.localScale = new Vector3(0.144f, 0.01f, 0.144f); // T37 P1: ~40 % smaller
                 d.AddComponent<MeshFilter>().sharedMesh = cyl;
                 var mr = d.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = mat;
@@ -439,6 +451,7 @@ namespace Stateless.EditorTools
             }
             var lamps = root.AddComponent<Stateless.FX.DoorHeadLamps>();
             WingAKit.SetRefs(lamps, "dots", dots);
+            root.AddComponent<Stateless.Cameras.FadeWithEnvironment>(); // T37 P1
             Save(root, "DoorHeadLamps");
         }
 

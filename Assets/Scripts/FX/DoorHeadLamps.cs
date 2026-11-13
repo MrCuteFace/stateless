@@ -16,8 +16,8 @@ namespace Stateless.FX
         [SerializeField] private Color[] inputColors;
         [SerializeField] private Color openColor = new Color(0.1f, 1f, 0.4f);
         [SerializeField] private Color idleColor = new Color(1f, 0.35f, 0.2f);
-        [SerializeField] private float onGain = 1.1f;
-        [SerializeField] private float dimGain = 0.25f;
+        [SerializeField] private float onGain = 0.65f;
+        [SerializeField] private float dimGain = 0.2f;
         [SerializeField] private float rate = 8f;
 
         private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
