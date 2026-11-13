@@ -33,3 +33,4 @@
 - T17 ✓ PlayerPrefabTests 7/7 (suite 17/17). Player y = FEET. Gas through vent: target feet y≈2.8 (opening 2.6–3.8, gas capsule 0.8). Tests with lone slot/vent walls need flanking walls + ceiling.
 - T18 ✓ HazardZone/DraftZone/CrateRail/SignalLamp/PlayerTriggerZone, suite 26/26. Zone fields read in Awake → builders set via SerializedObject before save. KNOWN: some tests leak walls into later tests (PlayerPrefabTests?) — next test-writing ticket should add proper TearDown cleanup.
 - T19 ✓ ChamberManager/Checkpoint/PlayerRespawn→manager; TestIsolation assembly action cleans roots per test. Suite 30/30. Chamber builders must set Checkpoint.ChamberIndex; scene builder adds ChamberManager under Systems.
+- T20 ✓ 15 puzzle prefabs (PuzzlePrefabBuilder.BuildAll), FanSpinner, Rail_2m, Cable_1m. CeilingFan at y=4. Trigger defaults listed in T20 report; chamber builders override per PLAN 3. Door head's 3 black dots = unlit lamps → T30 should light them by state.

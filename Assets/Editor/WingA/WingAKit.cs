@@ -218,9 +218,8 @@ namespace Stateless.EditorTools
             if (lampType != null)
             {
                 var lamp = go.AddComponent(lampType);
-                var so = new SerializedObject(lamp);
-                var p = so.FindProperty("source");
-                if (p != null) { p.objectReferenceValue = source; so.ApplyModifiedPropertiesWithoutUndo(); }
+                SetRef(lamp, "source", source);
+                SetRefs(lamp, "renderers", Array.ConvertAll(go.GetComponentsInChildren<Renderer>(), r => (Object)r));
             }
             return go;
         }
