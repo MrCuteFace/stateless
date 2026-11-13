@@ -80,6 +80,18 @@ namespace Stateless.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>Signs have no kit prefab: instance the FBX directly (pivot = back plate, face toward +Z = south).</summary>
+        public static GameObject PlaceSign(Transform parent, string fbx, string name, Vector3 localPos)
+        {
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Kit/Props/" + fbx + ".fbx");
+            if (src == null) throw new FileNotFoundException("WingAKit.PlaceSign: " + fbx);
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(src, parent);
+            go.name = name;
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = Quaternion.identity;
+            return go;
+        }
+
         public static GameObject Trigger(string name, Transform parent, Vector3 localCenter, Vector3 size)
         {
             var go = new GameObject(name);

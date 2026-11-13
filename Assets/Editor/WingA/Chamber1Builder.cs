@@ -44,21 +44,11 @@ namespace Stateless.EditorTools
             WingAKit.Cable(root.transform, "Cable_1", plate,
                 new Vector2(-4.2f, -5.3f), new Vector2(-4.2f, -9.2f), new Vector2(-1.5f, -9.2f));
 
-            PlaceSign(root.transform, "SM_Sign_1", "Sign_1", new Vector3(4.5f, 2.2f, -9.74f));
+            WingAKit.PlaceSign(root.transform, "SM_Sign_1", "Sign_1", new Vector3(4.5f, 2.2f, -9.74f));
 
             WingAKit.SavePrefab(root, PrefabPath);
             AssetDatabase.SaveAssets();
             Debug.Log("[Chamber1Builder] built " + PrefabPath);
-        }
-
-        /// <summary>Signs have no kit prefab: instance the FBX directly (pivot = back plate, face toward +Z = south).</summary>
-        static void PlaceSign(Transform parent, string fbx, string name, Vector3 localPos)
-        {
-            var src = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Kit/Props/" + fbx + ".fbx");
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(src, parent);
-            go.name = name;
-            go.transform.localPosition = localPos;
-            go.transform.localRotation = Quaternion.identity;
         }
     }
 }

@@ -41,3 +41,4 @@
   3. Signs: no Sign prefab; Chamber1Builder has private PlaceSign(SM_Sign_*.fbx) → promote to WingAKit.PlaceSign when reused.
   4. Tests: CreateWithPrefabPlayer(40f), chamber under _room.Root, ChamberManager on inactive GO with slots via reflection (slot N real + slot N+1 dummy), dummy Checkpoint at next origin, Teleport to CurrentSpawnWorld, wait 0.4 s. Run with --filter ChamberN.
   5. Screenshots: LookDev in play mode, destroy Divider + Shell_Root, hide Shell/Wall_South for gameplay shot; top-down Euler(90,180,0) at y=22.
+- T23 ✓ Chamber 2 (Chamber2Builder.Build). WingAKit.PlaceSign is public now. Capture tests: add --include-explicit true --filter Capture_TNN. LEAD NOTE for T33: C2 south half is bare floor — dressing should add interest there (props against walls, floor markings).
