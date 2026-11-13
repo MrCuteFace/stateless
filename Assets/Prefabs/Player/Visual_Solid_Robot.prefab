@@ -86,6 +86,23 @@ MonoBehaviour:
   elbowBack: 0
   pushWalkSpeed: 2
   crateMovingThreshold: 0.15
+  squatDrop: 0.36
+  squatLunge: 0.35
+  squatHipsPitch: 12
+  squatSpinePitch: 16
+  squatChestPitch: 14
+  squatNeckPitch: -10
+  squatHeadPitch: -16
+  squatDown: 0.2
+  squatHold: 0.34
+  squatUp: 0.74
+  pushStrideScale: 0.6
+  runLeanMax: 10
+  runSpeedFrom: 3
+  runSpeedTo: 6
+  fidgetDelay: 4
+  fidgetRepeatMin: 5
+  fidgetRepeatMax: 9
   speedDamp: 0.08
   handSpread: 0.14
   ikBlendRate: 10
@@ -99,6 +116,9 @@ MonoBehaviour:
   groundMask:
     serializedVersion: 2
     m_Bits: 4294967231
+  DiagLean: 0
+  DiagLeanAfter: 0
+  DiagSquat: 0
 --- !u!114 &1477337542555723438
 MonoBehaviour:
   m_ObjectHideFlags: 0

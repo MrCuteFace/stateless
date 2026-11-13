@@ -15,7 +15,7 @@ namespace Stateless.FX
     public class PlayerMorph : MonoBehaviour
     {
         public const float InterruptBlendSeconds = 0.06f;
-        public const float ClipLengthMs = 333f;   // Robot@Morph_* clips are 10 frames at 30 fps
+        public const float ClipLengthMs = 300f;   // Robot@Morph_* clips are 10 frames (9 intervals) at 30 fps = 0.30 s as imported (C12)
 
         [SerializeField] private RobotFormVisual robot;
         [SerializeField] private LiquidVisual liquid;

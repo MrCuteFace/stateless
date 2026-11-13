@@ -557,6 +557,47 @@ namespace Stateless.Tests
             finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
         }
 
+        /// <summary>C12: waits (up to 8 s) for the Solid idle to start Idle_Fidget on its own, then 8 cells 8 frames apart from that moment.</summary>
+        public static IEnumerator FidgetStrip(string ticket)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null;
+            try
+            {
+                st.Motor.Teleport(new Vector3(0f, 0.1f, -2f));
+                yield return Frames(30);
+                var anim = st.Player.GetComponentInChildren<Animator>();
+                cam = ThreeQuarterCam(st.Player.transform);
+                int waited = 0;
+                while (!anim.GetCurrentAnimatorStateInfo(0).IsName("Idle_Fidget") && !(anim.IsInTransition(0) && anim.GetNextAnimatorStateInfo(0).IsName("Idle_Fidget")) && waited < 600) { waited++; yield return null; }
+                Debug.Log("[C12] idle fidget started after " + (30 + waited) + " frames of idle (~" + ((30 + waited) / 60f).ToString("F1") + " s)");
+                Assert.Less(waited, 600, "Idle_Fidget never started");
+                yield return Capture(ticket, "IdleFidget", cam, 8, 15, 480, 360, 4);
+            }
+            finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
+        }
+
+        /// <summary>C12: fires SwitchRefused (the visual only listens to the event) at cell 0; 8 cells 2 frames apart.</summary>
+        public static IEnumerator RefuseStrip(string ticket)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null;
+            try
+            {
+                st.Motor.Teleport(new Vector3(0f, 0.1f, -2f));
+                yield return Frames(60);
+                cam = ThreeQuarterCam(st.Player.transform);
+                var fld = typeof(PlayerStateMachine).GetField("SwitchRefused", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                yield return Capture(ticket, "Refuse", cam, 8, 2, 480, 360, 4, null,
+                    i => { if (i == 0) ((Action<MatterState>)fld.GetValue(st.SM))?.Invoke(MatterState.Gas); });
+            }
+            finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
+        }
+
         /// <summary>12 cells, 2 frames apart: switch a to b, then b to c after <paramref name="atMs"/> milliseconds.</summary>
         public static IEnumerator InterruptStrip(string ticket, MatterState a, MatterState b, MatterState c, int atMs)
         {

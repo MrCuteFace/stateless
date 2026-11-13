@@ -88,6 +88,47 @@ namespace Stateless.EditorTools
             imp.SaveAndReimport();
         }
 
+
+        public static readonly string[] RobotClipNames = { "Morph_Melt", "Morph_Puff", "Morph_Rise", "Morph_Condense", "Carry_Hold", "Idle_Fidget", "Refuse" };
+        public static string RobotClipFbx(string name) { return "Assets/Animations/Robot/Robot@" + name + ".fbx"; }
+
+        /// <summary>C12: import settings of Assets/Animations/Robot/Robot@*.fbx (CHARACTER_PLAN 5.8): Humanoid, avatar copied from Robot_Rigged.fbx, clip named after the part following '@', no loop, root baked.</summary>
+        [MenuItem("Stateless/Build/Robot Clip Import Settings")]
+        public static void ConfigureRobotClips()
+        {
+            var avatar = AssetDatabase.LoadAllAssetsAtPath(RobotFbx).OfType<Avatar>().FirstOrDefault();
+            if (avatar == null) throw new System.InvalidOperationException("No avatar in " + RobotFbx);
+            foreach (var n in RobotClipNames)
+            {
+                string path = RobotClipFbx(n);
+                var imp = AssetImporter.GetAtPath(path) as ModelImporter;
+                if (imp == null) continue;
+                imp.globalScale = 1f; imp.useFileScale = true;
+                imp.animationType = ModelImporterAnimationType.Human;
+                // C12 deviation: CopyFromOther from Robot_Rigged fails ("Parent for 'Hips' differs ... 'Robot@X' was found instead of 'Armature'"
+                // - the clip FBX has the armature as its root), so each clip builds its own Humanoid avatar (same bone names -> same muscle mapping).
+                imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                imp.importAnimation = true;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.SaveAndReimport();
+                var defs = imp.defaultClipAnimations;
+                foreach (var c in defs)
+                {
+                    c.name = n; c.loopTime = n == "Carry_Hold"; c.loopPose = n == "Carry_Hold";
+                    c.lockRootRotation = true; c.lockRootHeightY = true; c.lockRootPositionXZ = true;
+                    c.keepOriginalOrientation = true; c.keepOriginalPositionY = true; c.keepOriginalPositionXZ = true;
+                    c.wrapMode = WrapMode.Once;
+                }
+                imp.clipAnimations = defs;
+                imp.SaveAndReimport();
+            }
+        }
+
+        static AnimationClip RobotClip(string name)
+        {
+            return AssetDatabase.LoadAllAssetsAtPath(RobotClipFbx(name)).OfType<AnimationClip>().FirstOrDefault(c => c.name == name);
+        }
+
         static AnimatorStateTransition T(AnimatorState from, AnimatorState to, float dur, bool exitTime = false, float exitAt = 0f)
         {
             var t = from.AddTransition(to);
@@ -101,6 +142,7 @@ namespace Stateless.EditorTools
         {
             ConfigurePickUpImport();
             ConfigurePushImport();
+            ConfigureRobotClips();
             System.IO.Directory.CreateDirectory("Assets/Animators");
             AssetDatabase.DeleteAsset(ControllerPath);
             var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
@@ -128,7 +170,7 @@ namespace Stateless.EditorTools
             tree.AddChild(Clip(KI + "Idles/HumanM@Idle01.fbx"), 0f);
             tree.AddChild(Clip(KI + "Movement/Walk/HumanM@Walk01_Forward.fbx"), 2.0f);
             tree.AddChild(Clip(KI + "Movement/Run/HumanM@Run01_Forward.fbx"), 5.5f);
-            tree.AddChild(Clip(KI + "Movement/Sprint/HumanM@Sprint01_Forward.fbx"), 9.0f);
+            tree.AddChild(Clip(KI + "Movement/Run/HumanM@Run01_Forward.fbx"), 9.0f);   // C12: Run clip (not Sprint) at top speed: Sprint leaned 35-40 deg with very wide strides
             var ch = tree.children;
             ch[1].timeScale = WalkScale; ch[2].timeScale = RunScale; ch[3].timeScale = SprintScale;
             tree.children = ch;
@@ -137,7 +179,9 @@ namespace Stateless.EditorTools
             var jump = sm.AddState("JumpBegin"); jump.motion = Clip(KI + "Movement/Jump/HumanM@Jump01 - Begin.fbx"); jump.speed = 1.5f;
             var fall = sm.AddState("Fall"); fall.motion = Clip(KI + "Movement/Jump/HumanM@Fall01.fbx");
             var land = sm.AddState("Land"); land.motion = Clip(KI + "Movement/Jump/HumanM@Jump01 - Land.fbx"); land.speed = 1.4f;
-            var pick = sm.AddState("PickUp"); pick.motion = Clip(PickUpFbx); pick.speed = 2.0f;
+            // C12: the squat-and-reach is posed in SolidVisualController.LateUpdate (the KI clip folds the torso past horizontal), so the state plays a
+            // standing pose (Idle01 at speed 3 -> exit at 0.72 = 0.65 s) and exists for timing / transitions only.
+            var pick = sm.AddState("PickUp"); pick.motion = Clip(KI + "Idles/HumanM@Idle01.fbx"); pick.speed = 3.0f;
 
             var t = T(loco, jump, 0.05f); t.AddCondition(AnimatorConditionMode.If, 0, "Jump");
             t = T(loco, fall, 0.10f); t.AddCondition(AnimatorConditionMode.IfNot, 0, "Grounded"); t.AddCondition(AnimatorConditionMode.Less, -2f, "VerticalSpeed");
@@ -154,7 +198,7 @@ namespace Stateless.EditorTools
             t = sm.AddAnyStateTransition(pick);
             t.hasExitTime = false; t.duration = 0.08f; t.hasFixedDuration = true; t.canTransitionToSelf = false;
             t.AddCondition(AnimatorConditionMode.If, 0, "PickUp");
-            T(pick, loco, 0.10f, true, 0.90f);
+            T(pick, loco, 0.10f, true, 0.72f);
 
             // Layers 1 (Arms) and 2 (Carry): arms-only override layers, weight driven from SolidVisualController.
             var mask = BuildArmsMask();
@@ -179,14 +223,35 @@ namespace Stateless.EditorTools
             armsSm.defaultState = pushArms;
             var carrySm = layers[2].stateMachine;
             var hold = carrySm.AddState("CarryHold");
-            hold.motion = Clip(PushFbx, "Push01_Brace");   // until C12 supplies Carry_Hold
+            hold.motion = RobotClip("Carry_Hold") ?? Clip(PushFbx, "Push01_Brace");   // C12: Carry_Hold (Brace only if the clip is missing)
             carrySm.defaultState = hold;
+
+            // C12: morph / fidget / refuse states on the base layer. Entered only from script (CrossFadeInFixedTime); a missing clip means no state.
+            var fallSt = fall;
+            foreach (var mn in new[] { "Morph_Melt", "Morph_Puff", "Morph_Rise", "Morph_Condense", "Idle_Fidget", "Refuse" })
+            {
+                var mc = RobotClip(mn);
+                if (mc == null) continue;
+                var st = sm.AddState(mn); st.motion = mc;
+                if (mn == "Morph_Rise" || mn == "Morph_Condense")
+                {
+                    // Exit at 0.85 (not 1.0, deviation): the clips start 70/90 ms into the 300 ms morph, so exit 1.0 + 0.08 s would put Locomotion at ~0.45-0.47 s.
+                    var tf = T(st, fall, 0.08f, true, 0.85f); tf.AddCondition(AnimatorConditionMode.IfNot, 0, "Grounded");
+                    T(st, loco, 0.08f, true, 0.85f);
+                }
+                else if (mn == "Idle_Fidget")
+                {
+                    var ti = T(st, loco, 0.15f); ti.AddCondition(AnimatorConditionMode.Greater, 0.3f, "Speed");
+                    T(st, loco, 0.15f, true, 0.95f);
+                }
+                else if (mn == "Refuse") T(st, loco, 0.08f, true, 0.9f);
+            }
             EditorUtility.SetDirty(ctrl);
             AssetDatabase.SaveAssets();
         }
 
         public const float ModelScale = 1f;   // one uniform constant, corrected from the side screenshot if idle height is off
-        public const float WalkScale = 1.4f, RunScale = 1.6f, SprintScale = 1.6f;
+        public const float WalkScale = 1.4f, RunScale = 1.6f, SprintScale = 1.6f * 9f / 5.5f;   // Run clip at 9 m/s: cadence scaled with ground speed (stride constant)
 
         /// <summary>
         /// C10: import settings of Robot_Rigged.fbx, set only through the ModelImporter API so they are reproducible:

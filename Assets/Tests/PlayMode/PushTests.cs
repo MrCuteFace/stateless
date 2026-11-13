@@ -166,9 +166,16 @@ namespace Stateless.Tests
                 float mn = float.MaxValue, mx = float.MinValue; foreach (var y in ys) { mn = Mathf.Min(mn, y); mx = Mathf.Max(mx, y); }
                 float sum = 0; int n = 0;
                 for (int i = 0; i < ys.Count; i++) if (ys[i] < mn + 0.04f) { sum += Mathf.Abs(vs[i]); n++; }
-                return "minY=" + mn.ToString("F2") + " maxY=" + mx.ToString("F2") + " plantedMean|vx|=" + (n > 0 ? sum / n : -1f).ToString("F2") + " n=" + n + "/" + ys.Count;
+                var low = new System.Collections.Generic.List<float>();
+                for (int i = 0; i < ys.Count; i++) if (ys[i] < mn + 0.04f) low.Add(Mathf.Abs(vs[i]));
+                low.Sort();
+                float med = low.Count > 0 ? low[low.Count / 2] : -1f;
+                return "median|vx|=" + med.ToString("F2") + " minY=" + mn.ToString("F2") + " maxY=" + mx.ToString("F2") + " plantedMean|vx|=" + (n > 0 ? sum / n : -1f).ToString("F2") + " n=" + n + "/" + ys.Count;
             };
             sbs.Append("| L " + rep(ly, lvx) + " | R " + rep(ry, rvx));
+            var ser = new System.Text.StringBuilder("[C12series] y:vx ");
+            for (int i = 0; i < ly.Count; i += 2) ser.AppendFormat("{0:F2}:{1:F1} ", ly[i], lvx[i]);
+            Debug.Log(ser.ToString());
             Debug.Log((free ? "FREE " : "PUSH ") + sbs.ToString());
         }
 

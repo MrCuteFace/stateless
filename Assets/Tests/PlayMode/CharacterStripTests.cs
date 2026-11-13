@@ -120,5 +120,19 @@ namespace Stateless.Tests
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_Morph_SolidToGas() { yield return Morph(MatterState.Solid, MatterState.Gas, "C10"); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_Morph_LiquidToSolid() { yield return Morph(MatterState.Liquid, MatterState.Solid, "C10"); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C10_Morph_GasToSolid() { yield return Morph(MatterState.Gas, MatterState.Solid, "C10"); }
+
+        // ---- C12: morph clips wired, pose fixes ----
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_Morph_SolidToLiquid() { yield return Morph(MatterState.Solid, MatterState.Liquid, "C12"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_Morph_SolidToGas() { yield return Morph(MatterState.Solid, MatterState.Gas, "C12"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_Morph_LiquidToSolid() { yield return Morph(MatterState.Liquid, MatterState.Solid, "C12"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_Morph_GasToSolid() { yield return Morph(MatterState.Gas, MatterState.Solid, "C12"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_Pickup() { yield return FrameStrip.PickupStrip("C12"); CheckStrip(10, 5, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_PushLoop() { yield return FrameStrip.PushLoopStrip("C12"); CheckStrip(8, 4, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_Push() { yield return FrameStrip.PushStrip("C12"); CheckStrip(12, 6, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_Run() { yield return FrameStrip.RunStrip("C12"); CheckStrip(8, 4, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_IdleFidget() { yield return FrameStrip.FidgetStrip("C12"); CheckStrip(8, 4, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_Refuse() { yield return FrameStrip.RefuseStrip("C12"); CheckStrip(8, 4, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_ShoulderRun() { yield return FrameStrip.ShoulderCloseup("C12"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C12_ShoulderPush() { yield return FrameStrip.ShoulderPush("C12"); }
     }
 }

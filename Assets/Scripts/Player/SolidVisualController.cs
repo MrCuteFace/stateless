@@ -46,6 +46,20 @@ namespace Stateless.Player
         [SerializeField] private float pushWalkSpeed = 2.0f;
         [SerializeField] private float crateMovingThreshold = 0.15f;
 
+        [Header("Pose fixes (C12)")]
+        [Tooltip("Squat-and-reach pickup (replaces the clip's deep bend): hips drop (m), back (m), pitch of hips/spine/chest (deg), head/neck counter-pitch (deg).")]
+        [SerializeField] private float squatDrop = 0.36f, squatLunge = 0.35f, squatHipsPitch = 12f, squatSpinePitch = 16f, squatChestPitch = 14f, squatNeckPitch = -10f, squatHeadPitch = -16f;
+        [Tooltip("Pickup squat timing (s since the press): down by squatDown, hold until squatHold, up by squatUp.")]
+        [SerializeField] private float squatDown = 0.20f, squatHold = 0.34f, squatUp = 0.74f;
+        [Tooltip("While pushing, leg swing is scaled to this fraction (short heavy shuffle); LocoRate is raised by 1/this so the planted foot does not skate.")]
+        [SerializeField] private float pushStrideScale = 0.6f;
+        [Tooltip("LocoRate = crate speed / (pushWalkSpeed x this) while pushing (tuned so the planted foot does not skate).")]
+        private float pushCadenceDiv = 0.6f;   // not serialized: tuned in code
+        [Tooltip("Run: torso lean (Hips->Neck vs vertical, deg) above this is counter-rotated out of Spine and Chest, scaled in between runSpeedFrom..runSpeedTo.")]
+        [SerializeField] private float runLeanMax = 10f, runSpeedFrom = 3f, runSpeedTo = 6f;
+        [Header("Idle fidget (C12)")]
+        [SerializeField] private float fidgetDelay = 4f, fidgetRepeatMin = 5f, fidgetRepeatMax = 9f;
+
         [Tooltip("Damping time (s) applied to the Speed parameter so blend-tree transitions never snap.")]
         [SerializeField] private float speedDamp = 0.08f;
         [Tooltip("Lateral offset of each hand from the carried object's position.")]
@@ -73,7 +87,19 @@ namespace Stateless.Player
         private bool _hasPushParams;
         private int _armsLayer = -1, _carryLayer = -1;
         private float _carryLayerWeight;
-        private Transform _spine, _chest;
+        private Transform _spine, _chest, _hips, _neck, _head;
+        private Transform[] _legBones;           // L upper, L lower, R upper, R lower
+        private Quaternion[] _legBind;
+        private Transform _footL, _footR;
+        private float _pickupStart = -10f;
+        private Vector3 _pickupObj;
+        private float _idleTimer, _nextFidget;
+        private PlayerStateMachine _machine;
+        private static readonly int FidgetState = Animator.StringToHash("Idle_Fidget");
+        private static readonly int RefuseState = Animator.StringToHash("Refuse");
+        private float _squatW;
+        /// <summary>Diagnostics (C12): last measured torso lean (deg) before / after the run counter-rotation and the current squat weight.</summary>
+        public float DiagLean, DiagLeanAfter, DiagSquat;
 
         private Animator _animator;
         private Rigidbody _rb;
@@ -100,7 +126,18 @@ namespace Stateless.Player
                 _chest = _animator.GetBoneTransform(HumanBodyBones.UpperChest);
                 if (_chest == null) _chest = _animator.GetBoneTransform(HumanBodyBones.Chest);
                 if (_chest == _spine) _chest = null;
+                _hips = _animator.GetBoneTransform(HumanBodyBones.Hips);
+                _neck = _animator.GetBoneTransform(HumanBodyBones.Neck);
+                _head = _animator.GetBoneTransform(HumanBodyBones.Head);
+                _footL = _animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+                _footR = _animator.GetBoneTransform(HumanBodyBones.RightFoot);
+                _legBones = new[] { _animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg), _animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg),
+                                    _animator.GetBoneTransform(HumanBodyBones.RightUpperLeg), _animator.GetBoneTransform(HumanBodyBones.RightLowerLeg) };
+                _legBind = new Quaternion[4];
+                for (int i = 0; i < 4; i++) _legBind[i] = _legBones[i] != null ? _legBones[i].localRotation : Quaternion.identity;
             }
+            _machine = GetComponentInParent<PlayerStateMachine>();
+            _nextFidget = fidgetDelay;
         }
 
         // Distance from the player's feet (parent origin) down to real ground, or -1 if none within reach.
@@ -123,6 +160,8 @@ namespace Stateless.Player
             _motor.Jumped += HandleJumped;
             _motor.Landed += HandleLanded;
             if (_carry != null) _carry.PickedUp += HandlePickedUp;
+            if (_machine != null) _machine.SwitchRefused += HandleRefused;
+            _idleTimer = 0f; _nextFidget = fidgetDelay;
         }
 
         private void OnDisable()
@@ -130,6 +169,16 @@ namespace Stateless.Player
             _motor.Jumped -= HandleJumped;
             _motor.Landed -= HandleLanded;
             if (_carry != null) _carry.PickedUp -= HandlePickedUp;
+            if (_machine != null) _machine.SwitchRefused -= HandleRefused;
+        }
+
+        // C12: head shake on a refused switch (Solid only; the Refuse state returns to Locomotion by itself).
+        private void HandleRefused(MatterState target)
+        {
+            if (!_fullController || !_hasPushParams || !isActiveAndEnabled) return;
+            if (_machine != null && _machine.CurrentState != MatterState.Solid) return;
+            if (_animator.HasState(0, RefuseState)) _animator.CrossFadeInFixedTime(RefuseState, 0.05f, 0, 0f);
+            _idleTimer = 0f;
         }
 
         private void HandleLanded(float downSpeed) { if (_fullController) _animator.SetTrigger(LandParam); }
@@ -138,7 +187,7 @@ namespace Stateless.Player
             if (!_fullController) return;
             // The full-body bend only plays when (nearly) standing; when moving the IK reach alone plays, so the feet never slide.
             Vector3 v = _rb.linearVelocity;
-            if (new Vector2(v.x, v.z).magnitude < pickupMaxSpeed) _animator.SetTrigger(PickUpParam);
+            if (new Vector2(v.x, v.z).magnitude < pickupMaxSpeed) { _animator.SetTrigger(PickUpParam); _pickupStart = Time.time; _pickupObj = c.transform.position; }
         }
 
         private void OnAnimatorIK(int layerIndex)
@@ -168,6 +217,9 @@ namespace Stateless.Player
         {
             if (_push == null || !_hasPushParams || _spine == null) return;
             ApplyArmSpread();
+            ApplyPushStride();
+            ApplySquat();
+            ApplyRunLean();
             bool carrying = _carry != null && _carry.IsHolding;
             if (carrying || _carryReach > 0.001f)
             {
@@ -186,6 +238,111 @@ namespace Stateless.Player
             if (w < 0.001f) return;
             SolveArm(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, _push.LeftHandTarget, -1f, w, handFingerL, handPalmL);
             SolveArm(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, _push.RightHandTarget, 1f, w, handFingerR, handPalmR);
+        }
+
+        // ---- C12 pose fixes ----
+        private static float Smooth(float u) { u = Mathf.Clamp01(u); return u * u * (3f - 2f * u); }
+
+        /// <summary>Squat weight 0..1 for t seconds since the pickup press (down, hold at the bottom, up).</summary>
+        public float SquatWeightAt(float t)
+        {
+            if (t < 0f || t > squatUp) return 0f;
+            if (t < squatDown) return Smooth(t / squatDown);
+            if (t < squatHold) return 1f;
+            return 1f - Smooth((t - squatHold) / Mathf.Max(0.01f, squatUp - squatHold));
+        }
+
+        // Squat-and-reach: hips drop, knees bend (two-bone leg solve keeps the feet where the clip put them), back stays under ~40 deg, head up.
+        private void ApplySquat()
+        {
+            _squatW = SquatWeightAt(Time.time - _pickupStart);
+            DiagSquat = _squatW;
+            if (_squatW < 0.001f || _hips == null || _legBones[0] == null || _legBones[2] == null) return;
+            float w = _squatW;
+            Vector3 right = transform.right, fwd = transform.forward;
+            Vector3 fl = _footL.position, fr = _footR.position;
+            Quaternion rl = _footL.rotation, rr = _footR.rotation;
+            // Objects up to 1.8 m away: the hips lunge toward the object (feet stay planted, the leg solve absorbs it) so the hands can reach the floor.
+            Vector3 toObj = _pickupObj - transform.position; toObj.y = 0f;
+            float lunge = Mathf.Clamp(toObj.magnitude - 0.55f, 0f, squatLunge);
+            Vector3 lungeDir = toObj.sqrMagnitude > 1e-4f ? toObj.normalized : fwd;
+            _hips.position += Vector3.down * (squatDrop * w) + lungeDir * (lunge * w);
+            _hips.rotation = Quaternion.AngleAxis(squatHipsPitch * w, right) * _hips.rotation;
+            _spine.rotation = Quaternion.AngleAxis(squatSpinePitch * w, right) * _spine.rotation;
+            if (_chest != null) _chest.rotation = Quaternion.AngleAxis(squatChestPitch * w, right) * _chest.rotation;
+            if (_neck != null) _neck.rotation = Quaternion.AngleAxis(squatNeckPitch * w, right) * _neck.rotation;
+            if (_head != null) _head.rotation = Quaternion.AngleAxis(squatHeadPitch * w, right) * _head.rotation;
+            SolveTwoBone(_legBones[0], _legBones[1], _footL, fl, fl + Vector3.up * 0.5f + fwd * 0.7f);
+            SolveTwoBone(_legBones[2], _legBones[3], _footR, fr, fr + Vector3.up * 0.5f + fwd * 0.7f);
+            _footL.rotation = rl; _footR.rotation = rr;
+        }
+
+        private static void SolveTwoBone(Transform u, Transform l, Transform h, Vector3 target, Vector3 hint)
+        {
+            Vector3 S = u.position, E = l.position, H = h.position;
+            float l1 = Vector3.Distance(S, E), l2 = Vector3.Distance(E, H);
+            Vector3 to = target - S;
+            float d = Mathf.Clamp(to.magnitude, Mathf.Abs(l1 - l2) + 0.01f, (l1 + l2) * 0.999f);
+            Vector3 dir = to.normalized;
+            Vector3 pv = Vector3.ProjectOnPlane(hint - S, dir);
+            if (pv.sqrMagnitude < 1e-6f) pv = Vector3.forward;
+            pv.Normalize();
+            float a = Mathf.Clamp((l1 * l1 + d * d - l2 * l2) / (2f * l1 * d), -1f, 1f);
+            Vector3 E2 = S + dir * (l1 * a) + pv * (l1 * Mathf.Sqrt(1f - a * a));
+            u.rotation = Quaternion.FromToRotation(E - S, E2 - S) * u.rotation;
+            E = l.position; H = h.position;
+            l.rotation = Quaternion.FromToRotation(H - E, (S + dir * d) - E) * l.rotation;
+        }
+
+        // Pushing: the Walk clip's leg swing is scaled down (short heavy shuffle); Update raises LocoRate by 1/scale so the stride stays no-slide.
+        private void ApplyPushStride()
+        {
+            if (_legBones == null || _push.Effort < 0.01f || _legBones[0] == null) return;
+            float k = Mathf.Lerp(1f, pushStrideScale, Smooth(_push.Effort));
+            Quaternion rl = _footL.rotation, rr = _footR.rotation;
+            // only the thighs (stride length); the knees keep their flexion so the swing foot still lifts
+            for (int i = 0; i < 4; i += 2) _legBones[i].localRotation = Quaternion.Slerp(_legBind[i], _legBones[i].localRotation, k);
+            _footL.rotation = rl; _footR.rotation = rr;
+        }
+
+        // Run: the sprint clip leans 35-40 deg; counter-rotate Spine/Chest so the torso (Hips->Neck) stays near runLeanMax, scaled by speed.
+        private void ApplyRunLean()
+        {
+            if (_hips == null || _neck == null) return;
+            Vector3 v = _neck.position - _hips.position;
+            float lean = Mathf.Atan2(Vector3.Dot(v, transform.forward), Vector3.Dot(v, Vector3.up)) * Mathf.Rad2Deg;
+            DiagLean = lean; DiagLeanAfter = lean;
+            float sp = _animator.GetFloat(SpeedParam);
+            float w = Smooth((sp - runSpeedFrom) / (runSpeedTo - runSpeedFrom)) * (_motor.IsGrounded ? 1f : 0f) * (1f - Mathf.Clamp01(_push.Brace + _squatW));
+            if (w < 0.001f) return;
+            Vector3 axis = transform.right;
+            // Spine/Chest sit part-way up the Hips->Neck line, so a counter-rotation of e removes only ~0.6 e of the measured lean: iterate twice.
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float excess = Mathf.Max(0f, lean - runLeanMax) * w;
+                if (excess < 0.01f) break;
+                float each = -excess * (_chest != null ? 0.5f : 1f) * (pass == 0 ? 1.2f : 0.8f);
+                _spine.rotation = Quaternion.AngleAxis(each, axis) * _spine.rotation;
+                if (_chest != null) _chest.rotation = Quaternion.AngleAxis(each, axis) * _chest.rotation;
+                Vector3 v2 = _neck.position - _hips.position;
+                lean = Mathf.Atan2(Vector3.Dot(v2, transform.forward), Vector3.Dot(v2, Vector3.up)) * Mathf.Rad2Deg;
+            }
+            DiagLeanAfter = lean;
+        }
+
+        private void UpdateFidget(float speed)
+        {
+            bool idle = speed < 0.1f && _motor.IsGrounded && !(_carry != null && _carry.IsHolding) && _push.Brace < 0.05f
+                        && _animator.GetCurrentAnimatorStateInfo(0).IsName("Locomotion") && !_animator.IsInTransition(0)
+                        && (_machine == null || _machine.CurrentState == MatterState.Solid) && Time.time - _pickupStart > 1f;
+            if (!idle) { _idleTimer = 0f; return; }
+            _idleTimer += Time.deltaTime;
+            if (_idleTimer >= _nextFidget && _animator.HasState(0, FidgetState))
+            {
+                _animator.CrossFadeInFixedTime(FidgetState, 0.15f, 0, 0f);
+                _idleTimer = 0f;
+                _nextFidget = Random.Range(fidgetRepeatMin, fidgetRepeatMax);
+            }
         }
 
         private void ApplyArmSpread()
@@ -276,7 +433,7 @@ namespace Stateless.Player
                     // drive the blend tree with the real crate speed so the stride stays the calibrated no-slide gait.
                     float walkMax = pushWalkSpeed * 1.6f;
                     if (cv <= crateMovingThreshold) { speedTarget = 0f; locoRate = 1f; }
-                    else if (cv <= walkMax) { speedTarget = pushWalkSpeed; locoRate = Mathf.Max(0.35f, cv / pushWalkSpeed); }
+                    else if (cv <= walkMax) { speedTarget = pushWalkSpeed; locoRate = Mathf.Max(0.35f, cv / (pushWalkSpeed * pushCadenceDiv)); }
                     else { speedTarget = cv; locoRate = 1f; }
                 }
                 _animator.SetFloat(LocoRateParam, locoRate);
@@ -285,6 +442,7 @@ namespace Stateless.Player
                 if (_carryLayer >= 0) _animator.SetLayerWeight(_carryLayer, _carryLayerWeight);
             }
             _animator.SetFloat(SpeedParam, speedTarget, speedDamp, Time.deltaTime);
+            if (_fullController && _hasPushParams && _push != null) UpdateFidget(speed);
             if (_fullController)
             {
                 _animator.SetBool(GroundedParam, _motor.IsGrounded);

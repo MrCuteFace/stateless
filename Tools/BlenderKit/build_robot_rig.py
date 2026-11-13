@@ -6,7 +6,7 @@ from mathutils import Vector, Matrix, Quaternion
 
 ROOT = "D:/Unity/Unity Code/Stateless/"
 SRC = ROOT + "Assets/Art/Models/Robot/Robot_Base.fbx"
-OUT_FBX = ROOT + "Assets/Art/Models/Robot/Robot_Rigged.fbx"
+OUT_FBX = globals().get("OUT_FBX_OVERRIDE", ROOT + "Assets/Art/Models/Robot/Robot_Rigged.fbx")  # C03b: set OUT_FBX_OVERRIDE to export elsewhere
 OUT_BLEND = ROOT + "Tools/BlenderKit/robot_rig.blend"
 EVID = ROOT + "Tools/BlenderKit/"
 REPORT = []
@@ -242,6 +242,8 @@ if not mesh.modifiers or mesh.parent != arm:
 log("chains:", {c: int((chosen == c).sum()) for c in chain_idx})
 mw = [len([1 for g in v.groups if g.weight > 1e-4]) for v in mesh.data.vertices]
 log("max influences", max(mw), "min", min(mw))
+# C03b: smooth Chest -> Shoulder -> Arm gradient across the shoulder cap + soft Chest/Neck collar blend
+exec(open(ROOT + "Tools/BlenderKit/fix_shoulders.py").read())
 
 # ---------------------------------------------------------------- step 6: pose tests
 def upd(): bpy.context.view_layer.update()
