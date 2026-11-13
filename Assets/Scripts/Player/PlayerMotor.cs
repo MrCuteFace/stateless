@@ -66,6 +66,7 @@ namespace Stateless.Player
         private float _slopeSuspendTimer;
 
         public bool IsGrounded { get; private set; }
+        public Vector2 MoveInput => _moveInput;
 
         private Vector3 _externalAccel;
         private bool _hasOverride;

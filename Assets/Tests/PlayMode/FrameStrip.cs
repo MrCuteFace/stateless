@@ -360,7 +360,7 @@ namespace Stateless.Tests
         private static Camera PushCam(StripStage st)
         {
             // Wider than the 4.5 m default so the crate (2 m ahead at the start) is in frame.
-            return SideCam(st.Player.transform, new Vector3(0f, 0f, -1f), 6.5f);
+            return SideCam(st.Player.transform, new Vector3(0f, 0f, -1f), 6.5f, 2.6f, 26f);   // C02: raised so the gas-tank prop in the foreground does not hide the robot
         }
 
         /// <summary>12 cells, 3 frames apart, starting when the input starts: approach, contact, first pushing steps.</summary>
@@ -394,6 +394,23 @@ namespace Stateless.Tests
                 st.Motor.SetInputOverride(new Vector2(-1f, 0f), false);
                 yield return Capture(ticket, "PushRelease", cam, 8, 2, 480, 360, 4, null, null, 90,
                     f => { if (f == 1) st.Motor.ClearInputOverride(); });
+            }
+            finally { Time.captureDeltaTime = 0f; st.Motor.ClearInputOverride(); if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
+        }
+
+        /// <summary>C02 detail view: 4 cells, 12 frames apart, tight zoom on the hands while pushing (palm / finger orientation check).</summary>
+        public static IEnumerator PushHandsStrip(string ticket)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null;
+            try
+            {
+                yield return PushSetup(st);
+                cam = SideCam(st.Player.transform, new Vector3(0f, 0f, -1f), 3.2f, 1.9f, 12f);
+                st.Motor.SetInputOverride(new Vector2(-1f, 0f), false);
+                yield return Capture(ticket, "PushHands", cam, 4, 12, 480, 360, 2, null, null, 75);
             }
             finally { Time.captureDeltaTime = 0f; st.Motor.ClearInputOverride(); if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
         }

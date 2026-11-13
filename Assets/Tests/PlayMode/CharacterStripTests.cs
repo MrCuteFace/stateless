@@ -42,6 +42,13 @@ namespace Stateless.Tests
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_PushLoop() { yield return FrameStrip.PushLoopStrip(Ticket); CheckStrip(8, 4, 480, 360); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Pickup() { yield return FrameStrip.PickupStrip(Ticket); CheckStrip(10, 5, 480, 360); }
 
+        // ---- C02 push strips ----
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C02_Push() { yield return FrameStrip.PushStrip("C02"); CheckStrip(12, 6, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C02_PushLoop() { yield return FrameStrip.PushLoopStrip("C02"); CheckStrip(8, 4, 480, 360); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C02_PushRelease() { yield return FrameStrip.PushReleaseStrip("C02"); CheckStrip(8, 4, 480, 360); }
+
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C02_PushHands() { yield return FrameStrip.PushHandsStrip("C02"); CheckStrip(4, 2, 480, 360); }
+
         // ---- idle ----
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Idle_Solid() { yield return FrameStrip.IdleStrip(Ticket, MatterState.Solid); CheckStrip(6, 3, 480, 360); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Idle_Liquid() { yield return FrameStrip.IdleStrip(Ticket, MatterState.Liquid); CheckStrip(6, 3, 480, 360); }

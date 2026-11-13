@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 1975464675323676684}
   - component: {fileID: 5524904154089800849}
   - component: {fileID: 1994051334826057742}
+  - component: {fileID: 1477337542555723438}
   m_Layer: 0
   m_Name: Visual_Solid_Robot
   m_TagString: Untagged
@@ -70,6 +71,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   turnRate: 10
   turnSpeedThreshold: 0.2
+  handFingerL: {x: 1, y: 0, z: 0}
+  handPalmL: {x: 0, y: 1, z: 0}
+  handFingerR: {x: 1, y: 0, z: 0}
+  handPalmR: {x: 0, y: 1, z: 0}
+  squareYawRate: 14
+  leanBrace: 6
+  leanEffort: 8
+  elbowSide: 0.35
+  elbowDown: 0.15
+  elbowBack: 0
+  pushWalkSpeed: 2
+  crateMovingThreshold: 0.15
   speedDamp: 0.08
   handSpread: 0.14
   ikBlendRate: 10
@@ -78,6 +91,37 @@ MonoBehaviour:
   groundMask:
     serializedVersion: 2
     m_Bits: 4294967231
+--- !u!114 &1477337542555723438
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 225746959400976904}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70bc408fc698f5340be31da3e2640b40, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  castHeight: 0.9
+  castRadius: 0.25
+  castDistance: 2.8
+  minDot: 0.8
+  braceGap: 0.9
+  braceTtc: 0.3
+  pressGap: 0.06
+  holdTime: 0.08
+  braceRise: 0.12
+  braceFall: 0.1
+  effortSmooth: 0.08
+  reachRate: 12
+  reachFarGap: 0.6
+  reachNearGap: 0.25
+  handHeight: 1
+  handSpread: 0.19
+  faceOffset: 0.02
+  topMargin: 0.15
+  edgeMargin: 0.12
 --- !u!1 &3699693871777865556
 GameObject:
   m_ObjectHideFlags: 0

@@ -25,6 +25,21 @@ namespace Stateless.Player
         private static readonly int CarryingParam = Animator.StringToHash("Carrying");
         private static readonly int PickUpParam = Animator.StringToHash("PickUp");
         private static readonly int LandParam = Animator.StringToHash("Land");
+        private static readonly int PushEffortParam = Animator.StringToHash("PushEffort");
+        private static readonly int LocoRateParam = Animator.StringToHash("LocoRate");
+
+        [Header("Push (CHARACTER_PLAN 4.1)")]
+        [Tooltip("Hand-bone local axis along the fingers / out of the palm (tuned per hand in C02; re-tune after the C10 re-rig).")]
+        [SerializeField] private Vector3 handFingerL = Vector3.right, handPalmL = Vector3.up;
+        [SerializeField] private Vector3 handFingerR = Vector3.right, handPalmR = Vector3.up;
+        [SerializeField] private float squareYawRate = 14f;
+        [SerializeField] private float leanBrace = 6f;
+        [SerializeField] private float leanEffort = 8f;
+        [SerializeField] private float elbowSide = 0.35f;
+        [SerializeField] private float elbowDown = 0.15f;
+        [SerializeField] private float elbowBack = 0.0f;
+        [SerializeField] private float pushWalkSpeed = 2.0f;
+        [SerializeField] private float crateMovingThreshold = 0.15f;
 
         [Tooltip("Damping time (s) applied to the Speed parameter so blend-tree transitions never snap.")]
         [SerializeField] private float speedDamp = 0.08f;
@@ -43,6 +58,12 @@ namespace Stateless.Player
         private bool _fullController; // false for legacy controllers (JunctionRoom) that lack the Wing A parameters
         private PlayerCarry _carry;
         private float _ikWeight;
+        private PushAssist _push;
+        private bool _hasPushParams;
+        private int _armsLayer = -1, _carryLayer = -1;
+        private float _carryLayerWeight;
+        private Transform _spine, _chest;
+        private HumanBodyBones _chestId = HumanBodyBones.UpperChest;
 
         private Animator _animator;
         private Rigidbody _rb;
@@ -55,7 +76,21 @@ namespace Stateless.Player
             _motor = GetComponentInParent<PlayerMotor>();
             _carry = GetComponentInParent<PlayerCarry>();
             _baseY = transform.localPosition.y;
-            foreach (var prm in _animator.parameters) if (prm.nameHash == GroundedParam) _fullController = true;
+            foreach (var prm in _animator.parameters)
+            {
+                if (prm.nameHash == GroundedParam) _fullController = true;
+                if (prm.nameHash == PushEffortParam) _hasPushParams = true;
+            }
+            _push = GetComponent<PushAssist>();
+            if (_hasPushParams)
+            {
+                _armsLayer = _animator.GetLayerIndex("Arms");
+                _carryLayer = _animator.GetLayerIndex("Carry");
+                _spine = _animator.GetBoneTransform(HumanBodyBones.Spine);
+                _chest = _animator.GetBoneTransform(HumanBodyBones.UpperChest);
+                if (_chest == null) { _chest = _animator.GetBoneTransform(HumanBodyBones.Chest); _chestId = HumanBodyBones.Chest; }
+                if (_chest == _spine) _chest = null;
+            }
         }
 
         // Distance from the player's feet (parent origin) down to real ground, or -1 if none within reach.
@@ -106,6 +141,55 @@ namespace Stateless.Player
             _animator.SetIKPositionWeight(AvatarIKGoal.RightHand, _ikWeight);
         }
 
+        // ---- push: spine lean + analytic two-arm IK, applied after the Animator has posed the skeleton ----
+        // (Mecanim's hand IK would not bring the robot's short arms below ~1.4 m, so the arms are solved here directly.)
+        private void LateUpdate()
+        {
+            if (_push == null || !_hasPushParams || _spine == null) return;
+            bool carrying = _carry != null && _carry.IsHolding;
+            if (carrying) return;
+            float lean = _push.Brace * leanBrace + _push.Effort * leanEffort;
+            if (lean > 0.01f)
+            {
+                Vector3 axis = transform.right;
+                float each = lean * (_chest != null ? 0.5f : 1f);
+                _spine.rotation = Quaternion.AngleAxis(each, axis) * _spine.rotation;
+                if (_chest != null) _chest.rotation = Quaternion.AngleAxis(each, axis) * _chest.rotation;
+            }
+            float w = _push.Reach;
+            if (w < 0.001f) return;
+            SolveArm(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, _push.LeftHandTarget, -1f, w, handFingerL, handPalmL);
+            SolveArm(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, _push.RightHandTarget, 1f, w, handFingerR, handPalmR);
+        }
+
+        private void SolveArm(HumanBodyBones ub, HumanBodyBones lb, HumanBodyBones hb, Vector3 target, float side, float w, Vector3 fingerAxis, Vector3 palmAxis)
+        {
+            Transform u = _animator.GetBoneTransform(ub), l = _animator.GetBoneTransform(lb), h = _animator.GetBoneTransform(hb);
+            if (u == null || l == null || h == null) return;
+            Vector3 S = u.position, E = l.position, H = h.position;
+            float l1 = Vector3.Distance(S, E), l2 = Vector3.Distance(E, H);
+            Vector3 to = target - S;
+            float d = Mathf.Clamp(to.magnitude, Mathf.Abs(l1 - l2) + 0.01f, (l1 + l2) * 0.999f);
+            Vector3 dir = to.normalized;
+            Vector3 T = S + dir * d;
+            Vector3 n = _push.FaceNormal, r = _push.FaceRight;
+            Vector3 hint = _spine.position + r * side * elbowSide - Vector3.up * elbowDown + n * elbowBack;
+            Vector3 pv = Vector3.ProjectOnPlane(hint - S, dir);
+            if (pv.sqrMagnitude < 1e-6f) pv = Vector3.down;
+            pv.Normalize();
+            float a = Mathf.Clamp((l1 * l1 + d * d - l2 * l2) / (2f * l1 * d), -1f, 1f);
+            Vector3 E2 = S + dir * (l1 * a) + pv * (l1 * Mathf.Sqrt(1f - a * a));
+            Quaternion q1 = Quaternion.FromToRotation(E - S, E2 - S);
+            u.rotation = Quaternion.Slerp(Quaternion.identity, q1, w) * u.rotation;
+            E = l.position; H = h.position;
+            Quaternion q2 = Quaternion.FromToRotation(H - E, T - E);
+            l.rotation = Quaternion.Slerp(Quaternion.identity, q2, w) * l.rotation;
+            // Palm flat on the face, fingers up: hand axes (fingerAxis, palmAxis) -> world (up, -n).
+            Quaternion world = Quaternion.LookRotation(Vector3.up, -n);
+            Quaternion local = Quaternion.LookRotation(fingerAxis, palmAxis);
+            h.rotation = Quaternion.Slerp(h.rotation, world * Quaternion.Inverse(local), w);
+        }
+
         private void HandleJumped()
         {
             _animator.SetTrigger(JumpParam);
@@ -116,7 +200,28 @@ namespace Stateless.Player
             Vector3 v = _rb.linearVelocity;
             float speed = new Vector2(v.x, v.z).magnitude;
 
-            _animator.SetFloat(SpeedParam, speed, speedDamp, Time.deltaTime);
+            float speedTarget = speed;
+            float locoRate = 1f;
+            if (_push != null && _hasPushParams)
+            {
+                _animator.SetFloat(PushEffortParam, _push.Effort);
+                if (_armsLayer >= 0) _animator.SetLayerWeight(_armsLayer, _push.Brace);
+                if (_push.Effort > 0.5f)
+                {
+                    float cv = _push.CrateSpeedAlongAxis;
+                    // Slow pushes: pure Walk clip scaled by the crate's speed. Fast slides (above the scaled walk's 1.6x):
+                    // drive the blend tree with the real crate speed so the stride stays the calibrated no-slide gait.
+                    float walkMax = pushWalkSpeed * 1.6f;
+                    if (cv <= crateMovingThreshold) { speedTarget = 0f; locoRate = 1f; }
+                    else if (cv <= walkMax) { speedTarget = pushWalkSpeed; locoRate = Mathf.Max(0.35f, cv / pushWalkSpeed); }
+                    else { speedTarget = cv; locoRate = 1f; }
+                }
+                _animator.SetFloat(LocoRateParam, locoRate);
+                bool carryingNow = _carry != null && _carry.IsHolding;
+                _carryLayerWeight = Mathf.MoveTowards(_carryLayerWeight, carryingNow ? 1f : 0f, Time.deltaTime / 0.15f);
+                if (_carryLayer >= 0) _animator.SetLayerWeight(_carryLayer, _carryLayerWeight);
+            }
+            _animator.SetFloat(SpeedParam, speedTarget, speedDamp, Time.deltaTime);
             if (_fullController)
             {
                 _animator.SetBool(GroundedParam, _motor.IsGrounded);
@@ -134,7 +239,13 @@ namespace Stateless.Player
             _visualDrop = Mathf.Lerp(_visualDrop, drop, 1f - Mathf.Exp(-groundSnapRate * Time.deltaTime));
             var lp = transform.localPosition; lp.y = _baseY - _visualDrop; transform.localPosition = lp;
 
-            if (speed > turnSpeedThreshold)
+            if (_push != null && _push.Brace > 0.5f && _push.HasTarget)
+            {
+                Quaternion face = Quaternion.LookRotation(-_push.FaceNormal, Vector3.up);
+                float k = 1f - Mathf.Exp(-squareYawRate * Time.deltaTime);
+                transform.localRotation = Quaternion.Slerp(transform.localRotation, face, k);
+            }
+            else if (speed > turnSpeedThreshold)
             {
                 Quaternion target = Quaternion.LookRotation(new Vector3(v.x, 0f, v.z), Vector3.up);
                 float k = 1f - Mathf.Exp(-turnRate * Time.deltaTime);

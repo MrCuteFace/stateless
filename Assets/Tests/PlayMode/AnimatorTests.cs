@@ -145,7 +145,7 @@ namespace Stateless.Tests
             yield return new WaitForSeconds(1.5f);
             yield return new WaitForEndOfFrame();
             Follow(cam, new Vector3(0f, 1.0f, 5.5f)); Shot(cam, "T14_anim_push");
-            Debug.Log("[T14] push state Pushing=" + _anim.GetBool("Pushing") + " inPush=" + In("Push"));
+            Debug.Log("[T14] push state Pushing=" + _anim.GetBool("Pushing") + " pushEffort=" + _anim.GetFloat("PushEffort"));
             for (int k = 0; k < 4; k++)
             {
                 yield return new WaitForSeconds(0.25f);
@@ -172,7 +172,7 @@ namespace Stateless.Tests
             while (Time.time - t0 < 1.6f)
             {
                 string st = "?";
-                foreach (var n in new[] { "Locomotion", "JumpBegin", "Fall", "Land", "Push", "PickUp" }) if (In(n)) st = n;
+                foreach (var n in new[] { "Locomotion", "JumpBegin", "Fall", "Land", "PickUp" }) if (In(n)) st = n;
                 var tr = _anim.IsInTransition(0) ? "+" : "";
                 sb.AppendFormat("{0:F2},{1}{2},{3:F2},{4:F2},{5:F2},{6:F1}\n", Time.time - t0, st, tr, _room.Player.transform.position.y, lf.position.y, rf.position.y, _room.Motor.Velocity.y);
                 yield return null;

@@ -25,6 +25,51 @@ namespace Stateless.EditorTools
                 .First(c => !c.name.StartsWith("__preview__"));
         }
 
+        static AnimationClip Clip(string fbx, string name)
+        {
+            return AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<AnimationClip>().First(c => c.name == name);
+        }
+
+        const string ArmsMaskPath = "Assets/Animators/Mask_Arms.mask";
+
+        /// <summary>Splits HumanM@Push01.fbx into Push01_Brace (frames 22-24) and Push01_Drive (51-151), both looping (CHARACTER_PLAN 4.1).</summary>
+        static void ConfigurePushImport()
+        {
+            var imp = (ModelImporter)AssetImporter.GetAtPath(PushFbx);
+            var def = imp.defaultClipAnimations[0];
+            ModelImporterClipAnimation Make(string name, float a, float b)
+            {
+                return new ModelImporterClipAnimation
+                {
+                    name = name, takeName = def.takeName, firstFrame = a, lastFrame = b,
+                    loopTime = true, loopPose = true,
+                    lockRootRotation = true, lockRootHeightY = true, lockRootPositionXZ = false,
+                    keepOriginalOrientation = def.keepOriginalOrientation, keepOriginalPositionY = def.keepOriginalPositionY,
+                    keepOriginalPositionXZ = def.keepOriginalPositionXZ,
+                    rotationOffset = def.rotationOffset, heightOffset = def.heightOffset,
+                    wrapMode = WrapMode.Loop
+                };
+            }
+            imp.clipAnimations = new[] { Make("Push01_Brace", 22, 24), Make("Push01_Drive", 51, 151) };
+            imp.SaveAndReimport();
+        }
+
+        static AvatarMask BuildArmsMask()
+        {
+            AssetDatabase.DeleteAsset(ArmsMaskPath);
+            var m = new AvatarMask();
+            foreach (AvatarMaskBodyPart part in System.Enum.GetValues(typeof(AvatarMaskBodyPart)))
+            {
+                if (part == AvatarMaskBodyPart.LastBodyPart) continue;
+                bool on = part == AvatarMaskBodyPart.LeftArm || part == AvatarMaskBodyPart.RightArm
+                          || part == AvatarMaskBodyPart.LeftFingers || part == AvatarMaskBodyPart.RightFingers
+                          || part == AvatarMaskBodyPart.LeftHandIK || part == AvatarMaskBodyPart.RightHandIK;
+                m.SetHumanoidBodyPartActive(part, on);
+            }
+            AssetDatabase.CreateAsset(m, ArmsMaskPath);
+            return m;
+        }
+
         static void ConfigurePickUpImport()
         {
             var imp = (ModelImporter)AssetImporter.GetAtPath(PickUpFbx);
@@ -52,6 +97,7 @@ namespace Stateless.EditorTools
         public static void BuildController()
         {
             ConfigurePickUpImport();
+            ConfigurePushImport();
             System.IO.Directory.CreateDirectory("Assets/Animators");
             AssetDatabase.DeleteAsset(ControllerPath);
             var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
@@ -63,6 +109,9 @@ namespace Stateless.EditorTools
             ctrl.AddParameter("Pushing", AnimatorControllerParameterType.Bool);
             ctrl.AddParameter("Carrying", AnimatorControllerParameterType.Bool);
             ctrl.AddParameter("PickUp", AnimatorControllerParameterType.Trigger);
+            ctrl.AddParameter("PushEffort", AnimatorControllerParameterType.Float);
+            ctrl.AddParameter("LocoRate", AnimatorControllerParameterType.Float);
+            { var ps = ctrl.parameters; for (int i = 0; i < ps.Length; i++) if (ps[i].name == "LocoRate") ps[i].defaultFloat = 1f; ctrl.parameters = ps; }
 
             var sm = ctrl.layers[0].stateMachine;
             foreach (var st in sm.states.ToArray()) sm.RemoveState(st.state);
@@ -85,12 +134,11 @@ namespace Stateless.EditorTools
             var jump = sm.AddState("JumpBegin"); jump.motion = Clip(KI + "Movement/Jump/HumanM@Jump01 - Begin.fbx"); jump.speed = 1.5f;
             var fall = sm.AddState("Fall"); fall.motion = Clip(KI + "Movement/Jump/HumanM@Fall01.fbx");
             var land = sm.AddState("Land"); land.motion = Clip(KI + "Movement/Jump/HumanM@Jump01 - Land.fbx"); land.speed = 1.4f;
-            var push = sm.AddState("Push"); push.motion = Clip(PushFbx);
             var pick = sm.AddState("PickUp"); pick.motion = Clip(PickUpFbx); pick.speed = 1.6f;
 
             var t = T(loco, jump, 0.05f); t.AddCondition(AnimatorConditionMode.If, 0, "Jump");
             t = T(loco, fall, 0.10f); t.AddCondition(AnimatorConditionMode.IfNot, 0, "Grounded"); t.AddCondition(AnimatorConditionMode.Less, -2f, "VerticalSpeed");
-            t = T(loco, push, 0.12f); t.AddCondition(AnimatorConditionMode.If, 0, "Pushing");
+            loco.speedParameterActive = true; loco.speedParameter = "LocoRate";
 
             t = T(jump, fall, 0.08f, true, 0.9f);
             // Grounded can still read true on the frame the jump triggers; require the body to have stopped rising.
@@ -100,16 +148,36 @@ namespace Stateless.EditorTools
             t = T(land, loco, 0.12f); t.AddCondition(AnimatorConditionMode.Greater, 0.5f, "Speed");
             t = T(land, loco, 0.12f, true, 0.7f);
 
-            t = T(push, loco, 0.15f); t.AddCondition(AnimatorConditionMode.IfNot, 0, "Pushing");
-
             t = sm.AddAnyStateTransition(pick);
             t.hasExitTime = false; t.duration = 0.08f; t.hasFixedDuration = true; t.canTransitionToSelf = false;
             t.AddCondition(AnimatorConditionMode.If, 0, "PickUp");
             T(pick, loco, 0.12f, true, 0.85f);
 
+            // Layers 1 (Arms) and 2 (Carry): arms-only override layers, weight driven from SolidVisualController.
+            var mask = BuildArmsMask();
+            ctrl.AddLayer("Arms");
+            ctrl.AddLayer("Carry");
             var layers = ctrl.layers;
             layers[0].iKPass = true;
+            for (int li = 1; li <= 2; li++)
+            {
+                layers[li].avatarMask = mask;
+                layers[li].blendingMode = AnimatorLayerBlendingMode.Override;
+                layers[li].defaultWeight = 0f;
+            }
             ctrl.layers = layers;
+            var armsSm = layers[1].stateMachine;
+            var pushArms = armsSm.AddState("PushArms");
+            var bt = new BlendTree { name = "PushArms", blendType = BlendTreeType.Simple1D, blendParameter = "PushEffort", useAutomaticThresholds = false };
+            AssetDatabase.AddObjectToAsset(bt, ctrl);
+            bt.AddChild(Clip(PushFbx, "Push01_Brace"), 0f);
+            bt.AddChild(Clip(PushFbx, "Push01_Drive"), 1f);
+            pushArms.motion = bt;
+            armsSm.defaultState = pushArms;
+            var carrySm = layers[2].stateMachine;
+            var hold = carrySm.AddState("CarryHold");
+            hold.motion = Clip(PushFbx, "Push01_Brace");   // until C12 supplies Carry_Hold
+            carrySm.defaultState = hold;
             EditorUtility.SetDirty(ctrl);
             AssetDatabase.SaveAssets();
         }
@@ -161,6 +229,7 @@ namespace Stateless.EditorTools
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             anim.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ControllerPath);
             root.AddComponent<SolidVisualController>();
+            root.AddComponent<PushAssist>();
 
             var head = anim.GetBoneTransform(HumanBodyBones.Head);
             if (head == null) head = model.transform;
