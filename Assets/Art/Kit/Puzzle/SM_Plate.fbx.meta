@@ -3,11 +3,26 @@ guid: 8b179a35abf43724c93e907ac9a5d764
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_AccentSolid
+    second: {fileID: 2100000, guid: 1dd6f4d0a45b6704f85644f83b01e999, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Hazard
+    second: {fileID: 2100000, guid: 559c4f2e2574909479b1df84b24c6308, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Trim
+    second: {fileID: 2100000, guid: cf7475835760ae948951f113e572f8de, type: 2}
   materials:
     materialImportMode: 2
-    materialName: 0
-    materialSearch: 1
+    materialName: 1
+    materialSearch: 2
     materialLocation: 1
   animations:
     legacyGenerateAnimations: 4

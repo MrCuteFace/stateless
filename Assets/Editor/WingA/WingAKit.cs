@@ -186,7 +186,20 @@ namespace Stateless.EditorTools
             }
             var d = Place<SlidingDoor>("BlastDoor", root, new Vector3(0f, 1.5f, -depth), 0f, "ExitDoor");
             SetValue(d, "slideDistance", -3.05f);
+            // T30: the three door-head lamp dots on the wall above the door (lit by the gate that drives the door).
+            if (Load("DoorHeadLamps") != null)
+            {
+                var head = Place<Stateless.FX.DoorHeadLamps>("DoorHeadLamps", root, new Vector3(0f, 0f, -depth), 0f, "DoorHeadLamps");
+                SetRef(head, "door", d);
+            }
             return d;
+        }
+
+        static Color SourceColor(SignalSource src)
+        {
+            string hex = src is LiquidSocket ? "#25C8F2" : src is ReleaseLever ? "#B68CFF" : "#FF9B2F";
+            ColorUtility.TryParseHtmlString(hex, out var c);
+            return c;
         }
 
         public static SignalGate Gate(Transform root, string name, SignalGate.Mode mode, SignalSource[] sources, params MonoBehaviour[] consumers)
@@ -197,6 +210,19 @@ namespace Stateless.EditorTools
             SetRefs(g, "sources", sources);
             SetValue(g, "mode", mode);
             SetRefs(g, "consumers", consumers);
+
+            // T30: if this gate drives the exit door, hand its inputs (with source colours) to the door-head lamps.
+            var headT = root.Find("DoorHeadLamps");
+            var head = headT != null ? headT.GetComponent<Stateless.FX.DoorHeadLamps>() : null;
+            if (head != null && Array.IndexOf(consumers, head.Door) >= 0)
+            {
+                SetRefs(head, "inputs", Array.ConvertAll(sources, x => (Object)x));
+                var so = new SerializedObject(head);
+                var arr = so.FindProperty("inputColors");
+                arr.arraySize = sources.Length;
+                for (int i = 0; i < sources.Length; i++) arr.GetArrayElementAtIndex(i).colorValue = SourceColor(sources[i]);
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
             return g;
         }
 
@@ -231,6 +257,7 @@ namespace Stateless.EditorTools
             {
                 var lamp = go.AddComponent(lampType);
                 SetRef(lamp, "source", source);
+                if (ColorUtility.TryParseHtmlString("#4DFF9A", out var green)) SetValue(lamp, "onEmission", green * 1.3f);
                 SetRefs(lamp, "renderers", Array.ConvertAll(go.GetComponentsInChildren<Renderer>(), r => (Object)r));
             }
             return go;

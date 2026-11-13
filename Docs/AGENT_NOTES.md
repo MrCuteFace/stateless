@@ -49,3 +49,5 @@
 - T27 ✓ Chamber 6 Exit (Chamber6Builder.Build). End-wall WallLights deferred to T33.
 - T28 ✓ Wing_A scene (WingASceneBuilder.Build), Build Settings: Wing_A 0, JunctionRoom 1. Occluder fade works. simulate_key digits unreliable (use Digit1 down/up across frames or eval TrySwitch). M3 COMPLETE.
 - T29 ✓ StateTransitionFx (burst, ring, squash, FOV kick, vignette pulse on forced, refuse shake, land dust, death/respawn), suite 56/56. T31 must add SFX hooks to StateTransitionFx; T32 HUD subscribes SwitchRefused/Died.
+- T30 ✓ PuzzleFeedback + DoorHeadLamps, suite 58/58. Puzzle FBX materials remapped to library (crate now red-orange — lead accepted). SFX hook point: PuzzleFeedback.Kind switch handlers.
+  - LEAD PUNCH LIST: (h) fan Streaks particles read as blocky grey rectangles — use T_Streak additive, thinner, tinted violet; (i) skipped 6.3 items: door camera thud, rail-clamp clunk, checkpoint floor chevron.

@@ -64,8 +64,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -2791266425408891320, guid: d4500561a3039b04cb2e5cd5e5304068, type: 3}
-  - {fileID: 9112660172887497234, guid: d4500561a3039b04cb2e5cd5e5304068, type: 3}
+  - {fileID: 2100000, guid: 1dd6f4d0a45b6704f85644f83b01e999, type: 2}
+  - {fileID: 2100000, guid: 310dbf8dfe1927e4f93ccc491cccae30, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -99,6 +99,7 @@ GameObject:
   - component: {fileID: 8311682171494671534}
   - component: {fileID: 71125786127521147}
   - component: {fileID: 3158439099189133344}
+  - component: {fileID: 7404350091007853503}
   m_Layer: 8
   m_Name: Fuse
   m_TagString: Untagged
@@ -184,3 +185,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10067a514067dfe4aa0ce3e33b1d4be5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &7404350091007853503
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4110692960639164544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd7cad251bd6f754d8adc2557350ecd7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: 8
+  streams: []
+  bursts: []
+  accentLight: {fileID: 0}
+  glowRenderer: {fileID: 5042387348488504846}
+  glowMaterial: M_AccentSolid
+  glowColor: {r: 1.4, g: 0.8509804, b: 0.2580392, a: 1.4}
+  glowColorAlt: {r: 0.90588236, g: 3, b: 1.8117647, a: 3}

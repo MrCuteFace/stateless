@@ -98,7 +98,7 @@ namespace Stateless.EditorTools
         {
             var lamp = WingAKit.Place<SignalLamp>("IndicatorLamp", root, new Vector3(x, 3.4f, -15.74f), 0f, name);
             WingAKit.SetRef(lamp, "source", source);
-            WingAKit.SetValue(lamp, "onEmission", tint * 3f);
+            WingAKit.SetValue(lamp, "onEmission", tint * 1.6f);
             var light = lamp.GetComponentInChildren<Light>();
             if (light != null) WingAKit.SetValue(light, "m_Color", tint);
         }

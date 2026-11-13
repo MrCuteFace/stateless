@@ -108,6 +108,7 @@ GameObject:
   - component: {fileID: 6163583480041850347}
   - component: {fileID: 6199821279070304284}
   - component: {fileID: 8063670904135719676}
+  - component: {fileID: 5319612750801501744}
   m_Layer: 9
   m_Name: HeaterCoil
   m_TagString: Untagged
@@ -175,6 +176,27 @@ MonoBehaviour:
   deathMessage: INCINERATED
   startActive: 1
   invertPower: 0
+--- !u!114 &5319612750801501744
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4510048447920188300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd7cad251bd6f754d8adc2557350ecd7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: 5
+  streams:
+  - {fileID: 2614035137473759563}
+  bursts: []
+  accentLight: {fileID: 3171424488064799331}
+  glowRenderer: {fileID: 734072684087041448}
+  glowMaterial: M_Heater
+  glowColor: {r: 3, g: 0.13120508, b: 0.0886705, a: 1}
+  glowColorAlt: {r: 0.90588236, g: 3, b: 1.8117647, a: 3}
 --- !u!1 &6134165282514569267
 GameObject:
   m_ObjectHideFlags: 0
@@ -239,8 +261,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -7058648427321041896, guid: 6e3530d482f9013488aeba5e8f84aa44, type: 3}
-  - {fileID: 3349226900558798060, guid: 6e3530d482f9013488aeba5e8f84aa44, type: 3}
+  - {fileID: 2100000, guid: cf7475835760ae948951f113e572f8de, type: 2}
+  - {fileID: 2100000, guid: 1a2e56692e694934a84193f06bb4bd83, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

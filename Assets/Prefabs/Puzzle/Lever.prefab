@@ -1,5 +1,102 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &404485395101580770
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8008788607311711205}
+  - component: {fileID: 4132232577470655110}
+  m_Layer: 0
+  m_Name: AccentLight
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8008788607311711205
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 404485395101580770}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.4, z: 0.4}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1507178781256602780}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!108 &4132232577470655110
+Light:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 404485395101580770}
+  m_Enabled: 1
+  serializedVersion: 11
+  m_Type: 2
+  m_Color: {r: 0.7137255, g: 0.54901963, b: 1, a: 1}
+  m_Intensity: 2
+  m_Range: 3
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 21.80208
+  m_CookieSize: 10
+  m_Shadows:
+    m_Type: 0
+    m_Resolution: -1
+    m_CustomResolution: -1
+    m_Strength: 1
+    m_Bias: 0.05
+    m_NormalBias: 0.4
+    m_NearPlane: 0.2
+    m_CullingMatrixOverride:
+      e00: 1
+      e01: 0
+      e02: 0
+      e03: 0
+      e10: 0
+      e11: 1
+      e12: 0
+      e13: 0
+      e20: 0
+      e21: 0
+      e22: 1
+      e23: 0
+      e30: 0
+      e31: 0
+      e32: 0
+      e33: 1
+    m_UseCullingMatrixOverride: 0
+  m_Cookie: {fileID: 0}
+  m_DrawHalo: 0
+  m_Flare: {fileID: 0}
+  m_RenderMode: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingLayerMask: 1
+  m_Lightmapping: 4
+  m_LightShadowCasterMode: 0
+  m_AreaSize: {x: 1, y: 1}
+  m_BounceIntensity: 1
+  m_ColorTemperature: 6570
+  m_UseColorTemperature: 0
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_UseBoundingSphereOverride: 0
+  m_UseViewFrustumForShadowCasterCull: 1
+  m_ForceVisible: 0
+  m_ShadowRadius: 0
+  m_ShadowAngle: 0
+  m_LightUnit: 1
+  m_LuxAtDistance: 1
+  m_EnableSpotReflector: 1
 --- !u!1 &1094070198624866560
 GameObject:
   m_ObjectHideFlags: 0
@@ -64,8 +161,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 9112660172887497234, guid: 246602b74297e774da855f59c2e92694, type: 3}
-  - {fileID: -4504805633800524879, guid: 246602b74297e774da855f59c2e92694, type: 3}
+  - {fileID: 2100000, guid: 310dbf8dfe1927e4f93ccc491cccae30, type: 2}
+  - {fileID: 2100000, guid: e921cf4fa9db4ea489a588e41e5673c1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -151,8 +248,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -7058648427321041896, guid: 246602b74297e774da855f59c2e92694, type: 3}
-  - {fileID: -4504805633800524879, guid: 246602b74297e774da855f59c2e92694, type: 3}
+  - {fileID: 2100000, guid: cf7475835760ae948951f113e572f8de, type: 2}
+  - {fileID: 2100000, guid: e921cf4fa9db4ea489a588e41e5673c1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -185,6 +282,7 @@ GameObject:
   - component: {fileID: 1507178781256602780}
   - component: {fileID: 6954294982437006479}
   - component: {fileID: 3117186415002629063}
+  - component: {fileID: 4623397656015975722}
   m_Layer: 9
   m_Name: Lever
   m_TagString: Untagged
@@ -207,6 +305,7 @@ Transform:
   m_Children:
   - {fileID: 4620723343002231086}
   - {fileID: 7341242082559540834}
+  - {fileID: 8008788607311711205}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &6954294982437006479
@@ -247,6 +346,26 @@ MonoBehaviour:
   handle: {fileID: 7190114623826929170}
   pulledEuler: {x: 55, y: 0, z: 0}
   swingRate: 9
+--- !u!114 &4623397656015975722
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8445661732407793656}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd7cad251bd6f754d8adc2557350ecd7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: 3
+  streams: []
+  bursts: []
+  accentLight: {fileID: 4132232577470655110}
+  glowRenderer: {fileID: 1860594182313981587}
+  glowMaterial: M_AccentGas
+  glowColor: {r: 0.7137255, g: 0.54901963, b: 1, a: 1}
+  glowColorAlt: {r: 0.90588236, g: 3, b: 1.8117647, a: 3}
 --- !u!1 &8923641739466350095
 GameObject:
   m_ObjectHideFlags: 0

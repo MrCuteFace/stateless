@@ -64,7 +64,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -7058648427321041896, guid: 45d152a453d3364418ba9dd3af3d2079, type: 3}
+  - {fileID: 2100000, guid: cf7475835760ae948951f113e572f8de, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -137,7 +137,7 @@ MonoBehaviour:
   renderers:
   - {fileID: 7300336407420287871}
   offEmission: {r: 0, g: 0, b: 0, a: 1}
-  onEmission: {r: 0.90588236, g: 3, b: 1.8117647, a: 3}
+  onEmission: {r: 0.48313728, g: 1.6, b: 0.96627456, a: 1.6}
   accentLight: {fileID: 4275586722622664733}
   rate: 10
 --- !u!1 &1101261007316464277
@@ -301,7 +301,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 3405822795586594821, guid: 45d152a453d3364418ba9dd3af3d2079, type: 3}
+  - {fileID: 2100000, guid: 31fddae5638c79048976c358d4a474ef, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

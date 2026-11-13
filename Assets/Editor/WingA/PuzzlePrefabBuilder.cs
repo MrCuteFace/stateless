@@ -24,7 +24,7 @@ namespace Stateless.EditorTools
             Directory.CreateDirectory("Assets/Prefabs/Kit");
             PressurePlate(); CrateRail(); LiquidSocket(); Fuse(); FuseSocket(); Lever(); CeilingFan();
             Heater(); Cooler(); LiveWire(); Drain(); BlastDoor(); VentShutter(); IndicatorLamp(); Checkpoint();
-            RailKit(); Cable();
+            RailKit(); Cable(); DoorHeadLampsPrefab();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[PuzzlePrefabBuilder] puzzle prefabs built");
@@ -100,6 +100,73 @@ namespace Stateless.EditorTools
             return ps;
         }
 
+
+        /// <summary>Burst/stream system: sphere emitter, fade-out; rate 0 = only fired through Emit().</summary>
+        static ParticleSystem Burst(Transform parent, string name, string mat, Vector3 localPos, float radius, float speed,
+            float lifetime, float size, Color color, float gravity = 0f, float rate = 0f, bool world = false)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true; main.playOnAwake = true; main.duration = 5f;
+            main.startLifetime = lifetime;
+            main.startSpeed = speed;
+            main.startSize = size;
+            main.startColor = color;
+            main.gravityModifier = gravity;
+            main.simulationSpace = world ? ParticleSystemSimulationSpace.World : ParticleSystemSimulationSpace.Local;
+            main.maxParticles = 200;
+            var em = ps.emission; em.rateOverTime = rate;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = radius;
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.5f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Mats + mat + ".mat");
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return ps;
+        }
+
+        /// <summary>Single expanding ring on the floor (ripple / dust ring). Fired with Emit(1).</summary>
+        static ParticleSystem Ring(Transform parent, string name, Vector3 localPos, float startDiameter, float endDiameter, float lifetime, Color color)
+        {
+            var ps = Burst(parent, name, "M_Particle_Ring", localPos, 0.01f, 0f, lifetime, endDiameter, color);
+            var main = ps.main; main.startRotation = 0f;
+            var sh = ps.shape; sh.enabled = false;
+            var sz = ps.sizeOverLifetime; sz.enabled = true;
+            sz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, startDiameter / endDiameter), new Keyframe(1f, 1f)));
+            ps.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+            return ps;
+        }
+
+        static PuzzleFeedback Feedback(GameObject root, PuzzleFeedback.Kind kind, ParticleSystem[] streams, ParticleSystem[] bursts,
+            Light light, Renderer glow, string glowMat, Color glowColor)
+        {
+            var f = root.AddComponent<PuzzleFeedback>();
+            WingAKit.SetValue(f, "kind", kind);
+            if (streams != null) WingAKit.SetRefs(f, "streams", System.Array.ConvertAll(streams, x => (Object)x));
+            if (bursts != null) WingAKit.SetRefs(f, "bursts", System.Array.ConvertAll(bursts, x => (Object)x));
+            if (light != null) WingAKit.SetRef(f, "accentLight", light);
+            if (glow != null) WingAKit.SetRef(f, "glowRenderer", glow);
+            WingAKit.SetValue(f, "glowMaterial", glowMat ?? "");
+            WingAKit.SetValue(f, "glowColor", glowColor);
+            return f;
+        }
+
+        static Color MatEmission(string mat, Color fallback)
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(Mats + mat + ".mat");
+            if (m == null) return fallback;
+            var c = m.GetColor("_EmissionColor");
+            return c.maxColorComponent > 0.01f ? c : fallback;
+        }
+
         static void Save(GameObject root, string name) => WingAKit.SavePrefab(root, Out + name + ".prefab");
 
         // ---------- prefabs ----------
@@ -117,7 +184,7 @@ namespace Stateless.EditorTools
             var lamp = root.AddComponent<SignalLamp>();
             WingAKit.SetRef(lamp, "source", plate);
             WingAKit.SetRefs(lamp, "renderers", pad.GetComponent<Renderer>());
-            WingAKit.SetValue(lamp, "onEmission", Hex("#FF9B2F") * 2.5f);
+            WingAKit.SetValue(lamp, "onEmission", Hex("#FF9B2F") * 1.6f);
             WingAKit.SetRef(lamp, "accentLight", light);
             Save(root, "PressurePlate");
         }
@@ -134,6 +201,8 @@ namespace Stateless.EditorTools
             Mesh(root.transform, "Mesh", "SM_Crate", null, L("Puzzle"));
             root.AddComponent<PushableCrate>();
             root.AddComponent<CrateRail>();
+            var dust = Burst(root.transform, "Dust", "M_Particle_Soft", Vector3.zero, 0.4f, 0.3f, 0.7f, 0.5f, new Color(0.75f, 0.72f, 0.65f, 0.35f), -0.05f, 0f, true);
+            Feedback(root, PuzzleFeedback.Kind.Crate, new[] { dust }, null, null, null, null, Color.white);
             Save(root, "Crate_Rail");
         }
 
@@ -143,11 +212,14 @@ namespace Stateless.EditorTools
             Box(root, new Vector3(0, 0.3f, 0), new Vector3(1.8f, 0.6f, 1.8f), true);
             Mesh(root.transform, "Basin", "SM_SocketBasin", "Basin", L("Puzzle"));
             var fill = Mesh(root.transform, "Fill", "SM_SocketBasin", "Fill", L("Puzzle"));
-            AddLight(root.transform, "#25C8F2", 1.5f, 3.5f, new Vector3(0, 0.5f, 0));
+            var sockLight = AddLight(root.transform, "#25C8F2", 1.5f, 3.5f, new Vector3(0, 0.5f, 0));
+            var ripple = Ring(root.transform, "Ripple", new Vector3(0, 0.12f, 0), 0.3f, 1.6f, 0.4f, Hex("#25C8F2"));
+            var drops = Burst(root.transform, "Droplets", "M_Particle_Soft", new Vector3(0, 0.15f, 0), 0.5f, 2.6f, 0.7f, 0.09f, Hex("#25C8F2"), 1.2f);
             var s = root.AddComponent<LiquidSocket>();
             WingAKit.SetValue(s, "latching", true);
             WingAKit.SetRef(s, "fillRenderer", fill.GetComponent<Renderer>());
             WingAKit.SetValue(s, "filledColor", Hex("#25C8F2"));
+            Feedback(root, PuzzleFeedback.Kind.LiquidSocket, null, new[] { drops, ripple }, sockLight, fill.GetComponent<Renderer>(), "", Hex("#25C8F2"));
             Save(root, "LiquidSocket");
         }
 
@@ -158,8 +230,9 @@ namespace Stateless.EditorTools
             rb.mass = 2f; rb.linearDamping = 1f;
             var cc = root.AddComponent<CapsuleCollider>();
             cc.direction = 1; cc.radius = 0.11f; cc.height = 0.45f;
-            Mesh(root.transform, "Mesh", "SM_Fuse", null, L("Puzzle"));
+            var fm = Mesh(root.transform, "Mesh", "SM_Fuse", null, L("Puzzle"));
             root.AddComponent<Carryable>();
+            Feedback(root, PuzzleFeedback.Kind.Fuse, null, null, null, fm.GetComponent<Renderer>(), "M_AccentSolid", Hex("#FF9B2F") * 1.4f);
             Save(root, "Fuse");
         }
 
@@ -172,6 +245,8 @@ namespace Stateless.EditorTools
             var s = root.AddComponent<DoorSocket>();
             WingAKit.SetValue(s, "latching", true);
             WingAKit.SetValue(s, "seatOffset", new Vector3(0, 1.2f, -0.62f));
+            var fsp = Burst(root.transform, "Sparks", "M_Particle_Spark", new Vector3(0, 1.2f, -0.5f), 0.1f, 3.2f, 0.45f, 0.09f, Hex("#FFE14A"), 1.5f);
+            Feedback(root, PuzzleFeedback.Kind.FuseSocket, null, new[] { fsp }, null, box.GetComponent<Renderer>(), "M_AccentSolid", Hex("#FF9B2F"));
             Save(root, "FuseSocket");
         }
 
@@ -188,6 +263,8 @@ namespace Stateless.EditorTools
             WingAKit.SetValue(s, "latching", true);
             WingAKit.SetRef(s, "handle", handle.transform);
             WingAKit.SetValue(s, "pulledEuler", new Vector3(55, 0, 0));
+            var lvLight = AddLight(root.transform, "#B68CFF", 2f, 3f, new Vector3(0, 1.4f, 0.4f));
+            Feedback(root, PuzzleFeedback.Kind.Lever, null, null, lvLight, handle.GetComponent<Renderer>(), "M_AccentGas", Hex("#B68CFF"));
             Save(root, "Lever");
         }
 
@@ -197,12 +274,15 @@ namespace Stateless.EditorTools
             Box(root, new Vector3(0, -2f, 0), new Vector3(2.4f, 4f, 2.4f), true);
             Mesh(root.transform, "Housing", "SM_Fan", "Housing", L("Puzzle"));
             var blades = Mesh(root.transform, "Blades", "SM_Fan", "Blades", L("Puzzle"));
-            Particles(root.transform, "Streaks", "M_Particle_Streak", new Vector3(0, -0.6f, 0), new Vector3(2.2f, 0.1f, 2.2f),
-                40f, 0.4f, new Vector3(0, -9f, 0), 0.5f, new Color(1, 1, 1, 0.25f), true);
+            var streaks = Particles(root.transform, "Streaks", "M_Particle_Streak", new Vector3(0, -0.6f, 0), new Vector3(2.2f, 0.1f, 2.2f),
+                60f, 0.4f, new Vector3(0, -9f, 0), 0.2f, new Color(1, 1, 1, 0.4f), true);
+            var floorDust = Burst(root.transform, "FloorDust", "M_Particle_Soft", new Vector3(0, -3.95f, 0), 0.9f, 1.4f, 0.8f, 0.55f, new Color(0.85f, 0.9f, 1f, 0.18f), 0f, 14f);
+            var fsh = floorDust.shape; fsh.shapeType = ParticleSystemShapeType.Circle; fsh.radius = 0.9f; fsh.radiusThickness = 0f;
             var draft = root.AddComponent<DraftZone>();
             var spin = root.AddComponent<FanSpinner>();
             WingAKit.SetRef(spin, "blades", blades.transform);
             WingAKit.SetRef(spin, "zone", draft);
+            Feedback(root, PuzzleFeedback.Kind.Fan, new[] { streaks, floorDust }, null, null, null, null, Color.white);
             Save(root, "CeilingFan");
         }
 
@@ -217,15 +297,17 @@ namespace Stateless.EditorTools
         static void Heater()
         {
             var root = HazardBase("HeaterCoil", "SM_Heater", new Vector3(0, 0.6f, 0), new Vector3(2.15f, 1.2f, 2.4f));
-            Particles(root.transform, "Haze", "M_Particle_Soft", new Vector3(0, 0.15f, 0), new Vector3(1.8f, 0.05f, 2f),
+            var haze = Particles(root.transform, "Haze", "M_Particle_Soft", new Vector3(0, 0.15f, 0), new Vector3(1.8f, 0.05f, 2f),
                 10f, 1.2f, new Vector3(0, 0.67f, 0), 0.5f, new Color(1f, 0.55f, 0.2f, 0.15f));
-            AddLight(root.transform, "#FF3B30", 2.5f, 4.5f, new Vector3(0, 0.5f, 0));
+            var hLight = AddLight(root.transform, "#FF3B30", 2.5f, 4.5f, new Vector3(0, 0.5f, 0));
             var h = root.AddComponent<HazardZone>();
             WingAKit.SetValue(h, "convert", true);
             WingAKit.SetValue(h, "convertFrom", MatterState.Liquid);
             WingAKit.SetValue(h, "convertTo", MatterState.Gas);
             WingAKit.SetValue(h, "killSolid", true);
             WingAKit.SetValue(h, "deathMessage", "INCINERATED");
+            Feedback(root, PuzzleFeedback.Kind.Heater, new[] { haze }, null, hLight, root.transform.Find("Mesh").GetComponent<Renderer>(), "M_Heater",
+                MatEmission("M_Heater", new Color(3f, 0.13f, 0.09f)));
             Save(root, "HeaterCoil");
         }
 
@@ -234,11 +316,13 @@ namespace Stateless.EditorTools
             var root = HazardBase("CoolingGrate", "SM_Cooler", new Vector3(0, 1.5f, 0), new Vector3(3f, 3f, 3f));
             Particles(root.transform, "Mist", "M_Particle_Soft", new Vector3(0, 0.15f, 0), new Vector3(2.6f, 0.1f, 2.6f),
                 8f, 1.5f, new Vector3(0, 0.1f, 0), 0.8f, new Color(0.7f, 0.9f, 1f, 0.2f));
-            AddLight(root.transform, "#9FE8FF", 1.5f, 4f, new Vector3(0, 0.5f, 0));
+            var cLight = AddLight(root.transform, "#9FE8FF", 1.5f, 4f, new Vector3(0, 0.5f, 0));
+            var frost = Burst(root.transform, "Frost", "M_Particle_Soft", new Vector3(0, 0.8f, 0), 1.0f, 1.2f, 0.9f, 0.14f, new Color(0.8f, 0.95f, 1f, 0.9f), 0.25f);
             var h = root.AddComponent<HazardZone>();
             WingAKit.SetValue(h, "convert", true);
             WingAKit.SetValue(h, "convertFrom", MatterState.Gas);
             WingAKit.SetValue(h, "convertTo", MatterState.Liquid);
+            Feedback(root, PuzzleFeedback.Kind.Cooler, null, new[] { frost }, cLight, null, null, Color.white);
             Save(root, "CoolingGrate");
         }
 
@@ -247,23 +331,32 @@ namespace Stateless.EditorTools
             var root = HazardBase("LiveWire", "SM_LiveWire", new Vector3(0, 0.5f, 0), new Vector3(3.5f, 1f, 1f));
             Particles(root.transform, "Sparks", "M_Particle_Spark", new Vector3(0, 0.35f, 0), new Vector3(3f, 0.05f, 0.1f),
                 4f, 0.4f, new Vector3(0, 0.5f, 0), 0.08f, Hex("#FFE14A"));
-            AddLight(root.transform, "#7FD0FF", 2f, 3.5f, new Vector3(0, 0.5f, 0.3f));
+            var wLight = AddLight(root.transform, "#7FD0FF", 2f, 3.5f, new Vector3(0, 0.5f, 0.3f));
+            var arcs = Burst(root.transform, "Arcs", "M_Particle_Spark", new Vector3(0, 0.4f, 0), 0.4f, 4.5f, 0.5f, 0.1f, Hex("#FFE14A"), 1.8f);
             var h = root.AddComponent<HazardZone>();
             WingAKit.SetValue(h, "convert", true);
             WingAKit.SetValue(h, "convertFrom", MatterState.Liquid);
             WingAKit.SetValue(h, "convertTo", MatterState.Gas);
+            Feedback(root, PuzzleFeedback.Kind.LiveWire, null, new[] { arcs }, wLight, root.transform.Find("Mesh").GetComponent<Renderer>(), "M_Electric",
+                MatEmission("M_Electric", new Color(4f, 3f, 0.27f)));
             Save(root, "LiveWire");
         }
 
         static void Drain()
         {
             var root = HazardBase("FloorDrain", "SM_Drain", new Vector3(0, 0.3f, 0), new Vector3(1f, 0.6f, 1.25f));
-            Particles(root.transform, "Swirl", "M_Particle_Soft", new Vector3(0, 0.08f, 0), new Vector3(0.6f, 0.02f, 0.8f),
-                12f, 1f, new Vector3(0, 0f, 0), 0.08f, Hex("#25C8F2"));
-            AddLight(root.transform, "#25C8F2", 1.2f, 2.5f, new Vector3(0, 0.3f, 0));
+            var swirl = Particles(root.transform, "Swirl", "M_Particle_Soft", new Vector3(0, 0.08f, 0), new Vector3(0.6f, 0.02f, 0.8f),
+                12f, 1f, new Vector3(0, 0f, 0), 0.12f, Hex("#25C8F2"));
+            // 12 particles orbiting inward at 1 rev/s.
+            var ssh = swirl.shape; ssh.shapeType = ParticleSystemShapeType.Circle; ssh.radius = 0.42f; ssh.radiusThickness = 0f;
+            var svel = swirl.velocityOverLifetime; svel.enabled = true; svel.x = 0f; svel.y = 0f; svel.z = 0f;
+            svel.orbitalY = 2f * Mathf.PI; svel.radial = -0.4f;
+            var dLight = AddLight(root.transform, "#25C8F2", 1.2f, 2.5f, new Vector3(0, 0.3f, 0));
+            var dPull = Burst(root.transform, "Pull", "M_Particle_Soft", new Vector3(0, 0.5f, 0), 0.4f, 1.0f, 0.6f, 0.1f, Hex("#25C8F2"), 2.5f);
             var h = root.AddComponent<HazardZone>();
             WingAKit.SetValue(h, "killLiquid", true);
             WingAKit.SetValue(h, "deathMessage", "DOWN THE DRAIN");
+            Feedback(root, PuzzleFeedback.Kind.Drain, null, new[] { dPull }, dLight, null, null, Color.white);
             Save(root, "FloorDrain");
         }
 
@@ -298,6 +391,7 @@ namespace Stateless.EditorTools
             var lamp = root.AddComponent<SignalLamp>();
             WingAKit.SetRefs(lamp, "renderers", dome.GetComponent<Renderer>());
             WingAKit.SetRef(lamp, "accentLight", light);
+            WingAKit.SetValue(lamp, "onEmission", Hex("#4DFF9A") * 1.6f);
             Save(root, "IndicatorLamp");
         }
 
@@ -317,6 +411,32 @@ namespace Stateless.EditorTools
             root.AddComponent<MeshFilter>().sharedMesh = mr.GetComponent<MeshFilter>().sharedMesh;
             root.AddComponent<MeshRenderer>().sharedMaterials = mr.sharedMaterials;
             WingAKit.SavePrefab(root, "Assets/Prefabs/Kit/" + name + ".prefab");
+        }
+
+        /// <summary>Three small emissive discs on the +Z face of the door wall head (x -1/0/1, y 3.4), lit by DoorHeadLamps.</summary>
+        static void DoorHeadLampsPrefab()
+        {
+            var root = new GameObject("DoorHeadLamps");
+            var cyl = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(Mats + "M_SignalOff.mat");
+            var dots = new Renderer[3];
+            for (int i = 0; i < 3; i++)
+            {
+                var d = new GameObject("Dot" + i);
+                d.transform.SetParent(root.transform, false);
+                // Wall-baked housing spans z 0.23..0.31; the disc sits 1 cm proud of it.
+                d.transform.localPosition = new Vector3(1f - i, 3.4f, 0.32f);
+                d.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                d.transform.localScale = new Vector3(0.24f, 0.01f, 0.24f);
+                d.AddComponent<MeshFilter>().sharedMesh = cyl;
+                var mr = d.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                dots[i] = mr;
+            }
+            var lamps = root.AddComponent<Stateless.FX.DoorHeadLamps>();
+            WingAKit.SetRefs(lamps, "dots", dots);
+            Save(root, "DoorHeadLamps");
         }
 
         static void RailKit() => SingleMeshKit("Rail_2m", "SM_Rail_2m", L("Environment"));
