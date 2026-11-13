@@ -32,8 +32,9 @@ namespace Stateless.Tests
             Assert.AreEqual(0, ps.particleCount);
 
             _room.StateMachine.TrySwitch(MatterState.Liquid);
-            yield return new WaitForSeconds(0.08f);
-            Assert.Greater(ps.particleCount, 0, "no particles within 0.1 s of a switch");
+            // C05: bursts and the ring are events of the morph track (droplets at 60 ms, splat ring at 200 ms), not instant.
+            yield return new WaitForSeconds(0.25f);
+            Assert.Greater(ps.particleCount, 0, "no particles during the Solid -> Liquid morph");
             var ring = GameObject.Find("FX_Ring");
             Assert.IsNotNull(ring);
             Assert.IsTrue(ring.GetComponent<MeshRenderer>().enabled, "ring not visible");
@@ -56,10 +57,10 @@ namespace Stateless.Tests
             _room.StateMachine.TrySwitch(MatterState.Liquid);
             yield return new WaitForSeconds(0.4f);
             _room.StateMachine.ForceSwitch(MatterState.Gas);
-            yield return new WaitForSeconds(0.1f);
-            // No volume in the test room: must not throw and must still burst.
+            yield return new WaitForSeconds(0.3f);
+            // No volume in the test room: must not throw and must still emit the boil bubbles / steam.
             var ps = _room.Player.transform.Find("FX").GetComponent<ParticleSystem>();
-            Assert.Greater(ps.particleCount, 28);
+            Assert.Greater(ps.particleCount, 0);
         }
 
         [UnityTest, Explicit("Screenshots only")]

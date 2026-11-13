@@ -71,6 +71,12 @@ namespace Stateless.Player
         /// <summary>False: keyboard 1/2/3 are ignored. TrySwitch/ForceSwitch still work.</summary>
         public bool InputEnabled { get; set; } = true;
 
+        /// <summary>
+        /// True when a PlayerMorph owns the visual roots (CHARACTER_PLAN 5.1): ApplySwitch then leaves Visual_* activation alone.
+        /// A player without PlayerMorph (JunctionRoom, test rooms) keeps the instant toggle.
+        /// </summary>
+        public bool ExternalVisualControl { get; set; }
+
         private void Awake()
         {
             _rb = GetComponent<Rigidbody>();
@@ -197,8 +203,11 @@ namespace Stateless.Player
             if (target == MatterState.Gas) v.y = Mathf.Clamp(v.y, -2.5f, 2.5f);
             _rb.linearVelocity = v;
 
-            SetVisual(prev, active: false);
-            SetVisual(target, active: true);
+            if (!ExternalVisualControl)
+            {
+                SetVisual(prev, active: false);
+                SetVisual(target, active: true);
+            }
 
             StateChanged?.Invoke(prev, target);
             StateChangedDetailed?.Invoke(prev, target, forced);

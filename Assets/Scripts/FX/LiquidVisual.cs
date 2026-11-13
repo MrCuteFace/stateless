@@ -32,17 +32,87 @@ namespace Stateless.FX
         private Vector3 _prevVel;
         private float _kick;
 
-        private void Awake()
+        // Morph layer (PlayerMorph writes these through ApplyMorph; the spring scale is multiplied by them).
+        private Vector3 _morphScale = Vector3.one;
+        private float _morphLift;
+        private Vector3 _blobBasePos;
+        private Renderer _blobRenderer;
+        private Color _baseColor = Color.white;
+        private MaterialPropertyBlock _mpb;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int AlphaId = Shader.PropertyToID("_Alpha");
+        private static readonly int BoilId = Shader.PropertyToID("_Boil");
+        private static readonly int EvapId = Shader.PropertyToID("_Evap");
+        private static readonly int TintId = Shader.PropertyToID("_Tint");
+        private static readonly int TintAmountId = Shader.PropertyToID("_TintAmount");
+
+        private void Awake() { Init(); }
+
+        private bool _inited;
+        private void Init()
         {
+            if (_inited) return;
+            _inited = true;
             _rb = GetComponentInParent<Rigidbody>();
             _motor = GetComponentInParent<PlayerMotor>();
             if (blob == null && transform.childCount > 0) blob = transform.GetChild(0);
+            if (blob != null)
+            {
+                _blobBasePos = blob.localPosition;
+                _blobRenderer = blob.GetComponent<Renderer>();
+                if (_blobRenderer != null && _blobRenderer.sharedMaterial != null && _blobRenderer.sharedMaterial.HasProperty(BaseColorId))
+                    _baseColor = _blobRenderer.sharedMaterial.GetColor(BaseColorId);
+            }
+            _mpb = new MaterialPropertyBlock();
+        }
+
+        /// <summary>
+        /// CHARACTER_PLAN 5.5. Final blob scale = spring scale x p.scale, local y += p.lift, material alpha = base alpha x p.alpha.
+        /// The shader properties _Alpha/_Boil/_Evap/_Tint/_TintAmount are written too (ignored until C08 swaps the shader in).
+        /// </summary>
+        public void ApplyMorph(in BlobPose p)
+        {
+            Init();
+            _morphScale = p.scale;
+            _morphLift = p.lift;
+            if (blob != null)
+            {
+                blob.localScale = Vector3.Scale(_scale * baseScale, _morphScale);
+                blob.localPosition = _blobBasePos + Vector3.up * _morphLift;
+            }
+            if (_blobRenderer != null)
+            {
+                _blobRenderer.GetPropertyBlock(_mpb);
+                var c = _baseColor; c.a *= p.alpha;
+                _mpb.SetColor(BaseColorId, c);
+                _mpb.SetFloat(AlphaId, p.alpha);
+                _mpb.SetFloat(BoilId, p.boil);
+                _mpb.SetFloat(EvapId, p.evap);
+                _mpb.SetColor(TintId, p.tint);
+                _mpb.SetFloat(TintAmountId, p.tintAmount);
+                _blobRenderer.SetPropertyBlock(_mpb);
+            }
+        }
+
+        /// <summary>Adds a velocity to the jelly spring (the splat rebound).</summary>
+        public void KickSpring(Vector3 velocity) { _scaleVel += velocity; }
+
+        /// <summary>Eye placement on the blob's upper front (CHARACTER_PLAN 2.3): blob-local (0, 0.86 H, 0.28 R).</summary>
+        public EyeAnchor GetEyeAnchor()
+        {
+            Transform t = blob != null ? blob : transform;
+            Vector3 s = blob != null ? blob.localScale : Vector3.one;
+            float h = s.y * 1.1f, r = s.z * 0.55f;
+            var fwd = Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
+            Vector3 pos = transform.position + Vector3.up * (h * 0.86f + _morphLift) + fwd * (0.28f * r);
+            var normal = (Vector3.up * 0.8f + fwd * 0.6f).normalized;
+            return new EyeAnchor { position = pos, rotation = Quaternion.LookRotation(normal, fwd), spacing = 0.20f, size = 1.25f, rimAlpha = 0.75f, color = Color.white };
         }
 
         private void OnEnable()
         {
             _scale = new Vector3(1f, 1f, 1f); _scaleVel = Vector3.zero; _fall = 0f;
-            if (blob != null) blob.localScale = Vector3.one * baseScale;
+            if (blob != null) blob.localScale = Vector3.Scale(Vector3.one * baseScale, _morphScale);
         }
 
         private void Update()
@@ -83,7 +153,8 @@ namespace Stateless.FX
             _scaleVel += force * dt;
             _scale += _scaleVel * dt;
             _scale = Vector3.Max(_scale, Vector3.one * 0.3f);
-            blob.localScale = _scale * baseScale;
+            blob.localScale = Vector3.Scale(_scale * baseScale, _morphScale);
+            blob.localPosition = _blobBasePos + Vector3.up * _morphLift;
         }
     }
 }

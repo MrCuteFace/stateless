@@ -54,15 +54,24 @@ namespace Stateless.Tests
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C04_PushLoop() { yield return FrameStrip.PushLoopStrip("C04"); CheckStrip(8, 4, 480, 360); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C04_Pickup() { yield return FrameStrip.PickupStrip("C04"); CheckStrip(10, 5, 480, 360); }
 
+        // ---- C05: morph framework strips (crude visuals; shaders come in C07/C08) ----
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C05_Morph_SolidToLiquid() { yield return Morph(MatterState.Solid, MatterState.Liquid, "C05"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C05_Morph_LiquidToSolid() { yield return Morph(MatterState.Liquid, MatterState.Solid, "C05"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C05_Morph_SolidToGas() { yield return Morph(MatterState.Solid, MatterState.Gas, "C05"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C05_Morph_GasToSolid() { yield return Morph(MatterState.Gas, MatterState.Solid, "C05"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C05_Morph_LiquidToGas() { yield return Morph(MatterState.Liquid, MatterState.Gas, "C05"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C05_Morph_GasToLiquid() { yield return Morph(MatterState.Gas, MatterState.Liquid, "C05"); }
+        [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C05_Interrupt_SolidLiquidSolid_150() { yield return FrameStrip.InterruptStrip("C05", MatterState.Solid, MatterState.Liquid, MatterState.Solid, 150); CheckStrip(12, 6, 480, 360); }
+
         // ---- idle ----
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Idle_Solid() { yield return FrameStrip.IdleStrip(Ticket, MatterState.Solid); CheckStrip(6, 3, 480, 360); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Idle_Liquid() { yield return FrameStrip.IdleStrip(Ticket, MatterState.Liquid); CheckStrip(6, 3, 480, 360); }
         [UnityTest, Explicit("Strips only")] public IEnumerator Strip_C01_Idle_Gas() { yield return FrameStrip.IdleStrip(Ticket, MatterState.Gas); CheckStrip(6, 3, 480, 360); }
 
         // ---- morphs: three-quarter ----
-        private static IEnumerator Morph(MatterState a, MatterState b)
+        private static IEnumerator Morph(MatterState a, MatterState b, string ticket = Ticket)
         {
-            yield return FrameStrip.MorphStrip(Ticket, a, b);
+            yield return FrameStrip.MorphStrip(ticket, a, b);
             CheckStrip(10, 5, 480, 360);
             // Determinism: the cell in which the switch first shows must be the same on every run (the previous run's value is kept on disk).
             int cell = FrameStrip.Last.FirstChangedCell();

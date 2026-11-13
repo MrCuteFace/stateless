@@ -45,9 +45,18 @@ namespace Stateless.FX
         private Transform _popTarget, _shakeTarget;
         private Vector3 _shakeBase;
         private bool _dead;
+        private PlayerMorph _morph;
+
+        /// <summary>Colour of the edge, burst and ring of a shift: the form's accent, or the hazard colour on forced shifts (CHARACTER_PLAN 2.1).</summary>
+        public static Color ShiftColor(MatterState next, bool forced)
+        {
+            if (!forced) return ColorOf(next);
+            return next == MatterState.Gas ? WireColor : next == MatterState.Solid ? FrostColor : LiquidColor;
+        }
 
         private void Awake()
         {
+            _morph = GetComponent<PlayerMorph>();
             _machine = GetComponent<PlayerStateMachine>();
             _motor = GetComponent<PlayerMotor>();
             _respawn = GetComponent<PlayerRespawn>();
@@ -84,12 +93,19 @@ namespace Stateless.FX
         {
             if (_dead || (_respawn != null && _respawn.IsDying)) return; // respawn reset has its own effect
 
-            Color c = ColorOf(next);
-            if (forced)
+            if (_morph != null)
             {
-                // Hazard colour: heater/wire turn you to Gas, cooler to Solid.
-                c = next == MatterState.Gas ? WireColor : next == MatterState.Solid ? FrostColor : LiquidColor;
+                // PlayerMorph owns the pop, burst, sound, ring and the normal FOV kick (CHARACTER_PLAN 5.1); only hazard extras stay here.
+                if (_cam == null) _cam = FindFirstObjectByType<FollowCamera>();
+                if (forced)
+                {
+                    if (_cam != null) _cam.KickFov(fovKick, fovKickDuration);
+                    PulseVignette(0.45f, 0.10f, 0.40f);
+                }
+                return;
             }
+
+            Color c = ShiftColor(next, forced);
             Burst(transform.position + Vector3.up * 0.7f, c, forced ? forcedBurstCount : burstCount);
             PlayRing(c, 0.4f, 2.2f, ringDuration);
             Pop(VisualOf(next));
@@ -171,7 +187,7 @@ namespace Stateless.FX
 
         private void OnDestroy() { if (_ring != null) Destroy(_ring.gameObject); }
 
-        private void PlayRing(Color c, float from, float to, float duration)
+        public void PlayRing(Color c, float from, float to, float duration)
         {
             if (_ring == null) return;
             if (_ringRoutine != null) StopCoroutine(_ringRoutine);
@@ -289,6 +305,7 @@ namespace Stateless.FX
             _dead = true;
             SfxPlayer.Play("death", transform.position);
             Burst(transform.position + Vector3.up * 0.7f, ColorOf(_machine.CurrentState), 40);
+            if (_morph != null) return;   // PlayerMorph plays the Death track and hides the forms
             foreach (var s in new[] { MatterState.Solid, MatterState.Liquid, MatterState.Gas })
             {
                 var v = VisualOf(s);
@@ -299,8 +316,11 @@ namespace Stateless.FX
         private void OnRespawned()
         {
             _dead = false;
-            var v = VisualOf(_machine.CurrentState);
-            if (v != null) { v.gameObject.SetActive(true); Pop(v); }
+            if (_morph == null)
+            {
+                var v = VisualOf(_machine.CurrentState);
+                if (v != null) { v.gameObject.SetActive(true); Pop(v); }
+            }
             PlayRing(ColorOf(_machine.CurrentState), 2.2f, 0.4f, 0.3f);
         }
     }

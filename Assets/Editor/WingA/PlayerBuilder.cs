@@ -326,6 +326,15 @@ namespace Stateless.EditorTools
             fx.transform.SetParent(root.transform, false);
             SetupTransitionFx(root, fx);
 
+            // Morph framework (C05): PlayerMorph owns the visual roots; the form visuals take poses from it.
+            var robotForm = solid.AddComponent<RobotFormVisual>();
+            var gasCloud = gas.AddComponent<GasCloudVisual>();
+            var morph = root.AddComponent<PlayerMorph>();
+            WingAKit.SetRef(morph, "robot", robotForm);
+            WingAKit.SetRef(morph, "liquid", lv);
+            WingAKit.SetRef(morph, "gas", gasCloud);
+            WingAKit.SetRef(morph, "burst", fx.GetComponent<ParticleSystem>());
+
             WingAKit.SetRef(sm, "visualSolid", solid);
             WingAKit.SetRef(sm, "visualLiquid", liquid);
             WingAKit.SetRef(sm, "visualGas", gas);

@@ -5194,6 +5194,7 @@ GameObject:
   - component: {fileID: 7932712723731079519}
   - component: {fileID: 7372678054970778096}
   - component: {fileID: 8641340415219080275}
+  - component: {fileID: 4636480338147077563}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -5405,6 +5406,22 @@ MonoBehaviour:
   forcedBurstCount: 48
   fovKick: 2
   fovKickDuration: 0.25
+--- !u!114 &4636480338147077563
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2750297351661757080}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 774b9f35157098140a9aa0a1c794a0be, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  robot: {fileID: 5198395251112272915}
+  liquid: {fileID: 7132235467364178939}
+  gas: {fileID: 5257241400311967395}
+  burst: {fileID: 3228447366199323679}
 --- !u!1 &2908719320607065102
 GameObject:
   m_ObjectHideFlags: 0
@@ -10273,6 +10290,7 @@ GameObject:
   - component: {fileID: 5166181954197699081}
   - component: {fileID: 3418930271610588467}
   - component: {fileID: 8605478201889983682}
+  - component: {fileID: 5257241400311967395}
   m_Layer: 0
   m_Name: Visual_Gas
   m_TagString: Untagged
@@ -15115,6 +15133,18 @@ ParticleSystemRenderer:
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
   m_MaskInteraction: 0
+--- !u!114 &5257241400311967395
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3956967108660074397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f550f65afcf47b4d862ebd086b0a480, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &7666616271939275434
 GameObject:
   m_ObjectHideFlags: 0
@@ -15428,7 +15458,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 225746959400976904, guid: 535571e6ea73a1f458cf92cbf31cbfe5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5198395251112272915}
   m_SourcePrefab: {fileID: 100100000, guid: 535571e6ea73a1f458cf92cbf31cbfe5, type: 3}
 --- !u!4 &7601391290570393595 stripped
 Transform:
@@ -15440,3 +15473,16 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 225746959400976904, guid: 535571e6ea73a1f458cf92cbf31cbfe5, type: 3}
   m_PrefabInstance: {fileID: 8221272453594370039}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &5198395251112272915
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8157655088027536895}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3db12434afb8d4840845412bf90d62f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  morphHeight: 1.65
