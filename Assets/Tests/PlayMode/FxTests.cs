@@ -34,7 +34,9 @@ namespace Stateless.Tests
             _room.StateMachine.TrySwitch(MatterState.Liquid);
             // C05: bursts and the ring are events of the morph track (droplets at 60 ms, splat ring at 200 ms), not instant.
             yield return new WaitForSeconds(0.25f);
-            Assert.Greater(ps.particleCount, 0, "no particles during the Solid -> Liquid morph");
+            // C09: morph bursts live in the MorphParticles systems (FX/Morph); the shared FX system only keeps the legacy fallback.
+            var mp = _room.Player.GetComponentInChildren<MorphParticles>(true);
+            Assert.Greater(ps.particleCount + mp.AliveCount, 0, "no particles during the Solid -> Liquid morph");
             var ring = GameObject.Find("FX_Ring");
             Assert.IsNotNull(ring);
             Assert.IsTrue(ring.GetComponent<MeshRenderer>().enabled, "ring not visible");
@@ -60,7 +62,8 @@ namespace Stateless.Tests
             yield return new WaitForSeconds(0.3f);
             // No volume in the test room: must not throw and must still emit the boil bubbles / steam.
             var ps = _room.Player.transform.Find("FX").GetComponent<ParticleSystem>();
-            Assert.Greater(ps.particleCount, 0);
+            var mp = _room.Player.GetComponentInChildren<MorphParticles>(true);   // C09: morph steam/bubbles live here
+            Assert.Greater(ps.particleCount + mp.AliveCount, 0);
         }
 
         [UnityTest, Explicit("Screenshots only")]

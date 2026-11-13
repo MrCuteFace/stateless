@@ -191,7 +191,7 @@ namespace Stateless.Tests
             _room = TestRooms.CreateWithPrefabPlayer(40f);
             yield return null;
             _room.StateMachine.ForceSwitch(MatterState.Liquid);
-            for (int i = 0; i < 30; i++) yield return null;
+            yield return new WaitForSeconds(0.45f);   // C09: wait out the 300 ms morph in real time (30 frames can be < 300 ms)
             var lv = _room.Player.GetComponentInChildren<LiquidVisual>(true);
             Assert.IsNotNull(lv.Bubble, "Bubble particle system missing");
             int blorps = 0; lv.Blorped += () => blorps++;

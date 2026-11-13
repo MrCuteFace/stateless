@@ -259,6 +259,56 @@ namespace Stateless.EditorTools
         const string LiquidMesh = "Assets/Art/Kit/VFX/SM_LiquidBlob.fbx";
         const string GasMesh = "Assets/Art/Kit/VFX/SM_GasPuff.fbx";
 
+        public const string LiquidDomePath = "Assets/Art/Models/Generated/LiquidDome.asset";
+
+        /// <summary>
+        /// C09: smooth procedural dome for the Liquid blob (48 radial segments x 16 rings). Same footprint (0.9 m), height (0.28 m) and pivot
+        /// (bottom centre) as SM_LiquidBlob; analytic ellipsoid normals, UVs = planar from above.
+        /// </summary>
+        public static Mesh BuildLiquidDome()
+        {
+            const int seg = 48, rings = 16; const float R = 0.45f, H = 0.28f;
+            var verts = new System.Collections.Generic.List<Vector3>();
+            var nrms = new System.Collections.Generic.List<Vector3>();
+            var uvs = new System.Collections.Generic.List<Vector2>();
+            for (int r = 0; r <= rings; r++)
+            {
+                float th = (r / (float)rings) * Mathf.PI * 0.5f;   // 0 = rim at the floor, 90 deg = apex
+                float rr = R * Mathf.Cos(th), y = H * Mathf.Sin(th);
+                for (int i = 0; i <= seg; i++)
+                {
+                    float ph = i / (float)seg * Mathf.PI * 2f;
+                    float x = Mathf.Cos(ph) * rr, z = Mathf.Sin(ph) * rr;
+                    verts.Add(new Vector3(x, y, z));
+                    nrms.Add(new Vector3(x / (R * R), y / (H * H), z / (R * R)).normalized);
+                    uvs.Add(new Vector2(0.5f + x / (2f * R), 0.5f + z / (2f * R)));
+                }
+            }
+            var tris = new System.Collections.Generic.List<int>();
+            int row = seg + 1;
+            for (int r = 0; r < rings; r++)
+                for (int i = 0; i < seg; i++)
+                {
+                    int a = r * row + i, b = a + 1, c = a + row, d = c + 1;
+                    tris.Add(a); tris.Add(c); tris.Add(b);   // verified in the strips: this order faces outward (the other order showed only the far inside wall)
+                    tris.Add(b); tris.Add(c); tris.Add(d);
+                }
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(LiquidDomePath);
+            bool isNew = mesh == null;
+            if (isNew) { mesh = new Mesh(); mesh.name = "LiquidDome"; } else mesh.Clear();
+            mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(verts); mesh.SetNormals(nrms); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            if (isNew)
+            {
+                System.IO.Directory.CreateDirectory("Assets/Art/Models/Generated");
+                AssetDatabase.CreateAsset(mesh, LiquidDomePath);
+            }
+            else EditorUtility.SetDirty(mesh);
+            AssetDatabase.SaveAssets();
+            return mesh;
+        }
+
         static Mesh LoadMesh(string fbx)
         {
             return AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<Mesh>().First();
@@ -300,7 +350,7 @@ namespace Stateless.EditorTools
             liquid.transform.SetParent(root.transform, false);
             var blob = new GameObject("Blob");
             blob.transform.SetParent(liquid.transform, false);
-            blob.AddComponent<MeshFilter>().sharedMesh = LoadMesh(LiquidMesh);
+            blob.AddComponent<MeshFilter>().sharedMesh = BuildLiquidDome();   // C09: smooth dome (was SM_LiquidBlob.fbx)
             var br = blob.AddComponent<MeshRenderer>();
             br.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/M_PlayerLiquid.mat");
             br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -346,6 +396,7 @@ namespace Stateless.EditorTools
             WingAKit.SetRef(morph, "liquid", lv);
             WingAKit.SetRef(morph, "gas", gasCloud);
             WingAKit.SetRef(morph, "burst", fx.GetComponent<ParticleSystem>());
+            WingAKit.SetRef(morph, "particles", SetupMorphParticles(fx));
 
             WingAKit.SetRef(sm, "visualSolid", solid);
             WingAKit.SetRef(sm, "visualLiquid", liquid);
@@ -354,6 +405,58 @@ namespace Stateless.EditorTools
             PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             Object.DestroyImmediate(root);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>C09: child FX/Morph with the seven pooled world-space systems (max 60 each).</summary>
+        static MorphParticles SetupMorphParticles(GameObject fx)
+        {
+            var holder = new GameObject("Morph");
+            holder.transform.SetParent(fx.transform, false);
+            var mp = holder.AddComponent<MorphParticles>();
+            const string M = "Assets/Art/Materials/";
+            //            id            material            stretch grav  fadeIn  sizeCurve(end)
+            MakeMorphSystem(holder, "Droplets",   M + "M_Particle_Soft.mat",   true,  1.3f, 0.02f, 0.15f);
+            MakeMorphSystem(holder, "SplatDrops", M + "M_Particle_Soft.mat",   true,  1.6f, 0.02f, 0.15f);
+            MakeMorphSystem(holder, "Steam",      M + "M_Particle_Soft.mat",   false, 0f,   0.25f, 1.6f);   // grows as it rises
+            MakeMorphSystem(holder, "Bubbles",    M + "M_Particle_Ring.mat",   false, -0.2f, 0.1f, 1.2f);
+            MakeMorphSystem(holder, "Sparks",     M + "M_Particle_Spark.mat",  true,  0.7f, 0.02f, 0.1f);
+            MakeMorphSystem(holder, "Rain",       M + "M_Particle_Streak.mat", true,  0f,   0.05f, 1f);
+            MakeMorphSystem(holder, "Dust",       M + "M_Particle_Soft.mat",   false, 0f,   0.2f, 1.8f);
+            return mp;
+        }
+
+        static void MakeMorphSystem(GameObject parent, string id, string mat, bool stretch, float gravity, float fadeIn, float endSize)
+        {
+            var go = new GameObject(id);
+            go.transform.SetParent(parent.transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            var rend = go.GetComponent<ParticleSystemRenderer>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.duration = 1f; main.loop = false; main.playOnAwake = false;
+            main.startLifetime = 0.5f; main.startSpeed = 0f; main.startSize = 0.15f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 60;
+            main.gravityModifier = gravity;
+            var em = ps.emission; em.enabled = false;
+            var sh = ps.shape; sh.enabled = false;
+            var sol = ps.sizeOverLifetime; sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 1f), new Keyframe(1, endSize)));
+            if (id == "Droplets" || id == "SplatDrops" || id == "Sparks" || id == "Rain")
+                sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 1f), new Keyframe(0.6f, 0.8f), new Keyframe(1, 0.1f)));
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, Mathf.Max(0.01f, fadeIn)), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            if (stretch)
+            {
+                rend.renderMode = ParticleSystemRenderMode.Stretch;
+                rend.velocityScale = id == "Rain" ? 0.08f : 0.012f;   // droplets: barely stretched so they read as teardrops, not lines
+                rend.lengthScale = id == "Rain" ? 4f : 1.1f;
+            }
+            else rend.renderMode = ParticleSystemRenderMode.Billboard;
+            rend.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(mat);
         }
 
         static void SetupTransitionFx(GameObject root, GameObject fx)

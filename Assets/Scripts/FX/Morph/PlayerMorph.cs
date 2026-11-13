@@ -22,6 +22,8 @@ namespace Stateless.FX
         [SerializeField] private GasCloudVisual gas;
         [Tooltip("The existing StateTransitionFx particle system; used for the crude Burst events until MorphParticles (C09) exists.")]
         [SerializeField] private ParticleSystem burst;
+        [Tooltip("C09: the seven pooled morph particle systems; when set it replaces the crude burst stand-ins.")]
+        [SerializeField] private MorphParticles particles;
 
         public bool IsMorphing => _running && _id != MorphId.Death && _id != MorphId.Reform;
         public MorphId Current => _running ? _id : MorphId.None;
@@ -250,7 +252,7 @@ namespace Stateless.FX
                     string id = e.id;
                     if (Array.IndexOf(SfxPlayer.Ids, id) < 0)
                     {
-                        // The morph-specific sounds arrive in C09; until then the t = 0 beat falls back to the target's shift sound.
+                        // Safety net: an unknown id on a t = 0 beat falls back to the target's shift sound.
                         if (!e.always) return;
                         id = _target == MatterState.Solid ? "shift_solid" : _target == MatterState.Liquid ? "shift_liquid" : "shift_gas";
                     }
@@ -266,6 +268,12 @@ namespace Stateless.FX
                     if (_fx != null) _fx.PlayRing(ShiftColor(), e.a, e.b, e.count / 1000f);
                     break;
                 case MorphEventKind.Burst:
+                    if (particles != null)
+                    {
+                        if (e.id == "Dust" && _motor != null && !_motor.IsGrounded) break;
+                        particles.Emit(e.id, e.count, ShiftColor());
+                        break;
+                    }
                     EmitBurst(e.id, e.count, ShiftColor());
                     break;
                 case MorphEventKind.Clip:

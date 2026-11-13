@@ -190,15 +190,16 @@ namespace Stateless.FX
                 rDissolve = new Ch(k(60, 0), k(240, 1)), rAxis = -1f, rSag = new Ch(k(60, 0), k(220, 1, E.EI)),
                 rTintA = new Ch(k(0, 0), k(50, 0.4f), k(240, 1)), rTint = Cyan, rEdge = Cyan, rEdgeMul = 4f, rEdgeW = new Ch(k(0, 0.10f)),
                 rScale = new V3(u3(0, 1), s3(50, 1.14f, 0.84f, 1.14f), s3(120, 1.20f, 0.70f, 1.20f), s3(220, 1.30f, 0.50f, 1.30f)),
-                bAlpha = new Ch(k(60, 0), k(140, 0.8f), k(200, 1)),
-                bScale = new V3(s3(60, 0.45f, 0.20f, 0.45f), s3(200, 1.28f, 0.62f, 1.28f), s3(250, 0.92f, 1.12f, 0.92f), u3(300, 1)),
+                // C09: splat key 200 -> 180 ms (-20, within +-40): the ring and the splat drops now land in cell 7 instead of cell 8.
+                bAlpha = new Ch(k(60, 0), k(140, 0.8f), k(180, 1)),
+                bScale = new V3(s3(60, 0.45f, 0.20f, 0.45f), s3(180, 1.28f, 0.62f, 1.28f), s3(250, 0.92f, 1.12f, 0.92f), u3(300, 1)),
                 eBlend = new Ch(k(60, 0), k(220, 1, E.EI)),
                 eOpen = new Ch(k(0, 1), k(50, 0.25f), k(120, 0.4f), k(230, 1.3f), k(300, 1)),
                 eSize = new Ch(k(60, 1), k(220, 1.25f)),
                 events = new[]
                 {
                     Sfx(0, "shift_liquid", 0, true), Fov(0, 1.5f, true), Clip(0, "Morph_Melt"),
-                    Burst(60, "Droplets", 10), Sfx(200, "morph_splat"), Ring(200, 0.4f, 1.8f, 250), Burst(200, "SplatDrops", 14),
+                    Burst(60, "Droplets", 10), Sfx(180, "morph_splat"), Ring(180, 0.4f, 1.8f, 250), Burst(180, "SplatDrops", 14),   // C09: splat beat 200 -> 180 ms
                 },
             };
 

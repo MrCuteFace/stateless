@@ -20,7 +20,7 @@ namespace Stateless.FX
         {
             "shift_solid", "shift_liquid", "shift_gas", "deny", "plate_down", "plate_up", "door_open", "fill", "zap",
             "lever", "fan_loop", "death", "checkpoint", "socket", "hiss", "frost", "drain", "scrape", "shutter",
-            "power_down", "pickup", "drop", "land"
+            "power_down", "pickup", "drop", "land", "morph_splat", "morph_rise", "morph_condense"
         };
 
         static Dictionary<string, AudioClip> _clips;
@@ -206,6 +206,42 @@ namespace Stateless.FX
                     var a = Render(0.3f, t => Noise(rng) * Env(t, 0.07f, 0.11f));
                     LowPass(a, 2600f); HighPass(a, 450f);
                     return Finish(a, 0.5f);
+                }
+                case "morph_splat": // C09 wet slap: 0.12 s noise burst low-passed at 900 Hz + 160 -> 90 Hz sine drop
+                {
+                    var a = Render(0.14f, t =>
+                    {
+                        float ph = SweepPhase(160f, 90f, 0.14f, t);
+                        return Mathf.Sin(ph) * 0.8f * Env(t, 0.003f, 0.05f);
+                    });
+                    var n = Render(0.12f, t => Noise(rng) * Env(t, 0.002f, 0.035f));
+                    LowPass(n, 900f);
+                    Mix(a, n, 0f, 1.1f);
+                    return Finish(a, 0.5f);
+                }
+                case "morph_rise": // C09 sine sweep 220 -> 520 Hz over 0.16 s + a soft noise layer
+                {
+                    var a = Render(0.16f, t =>
+                    {
+                        float ph = SweepPhase(220f, 520f, 0.16f, t);
+                        return Mathf.Sin(ph) * Smooth(t / 0.03f) * (1f - Smooth((t - 0.10f) / 0.06f));
+                    });
+                    var n = Render(0.16f, t => Noise(rng) * 0.5f * Smooth(t / 0.05f) * (1f - Smooth((t - 0.10f) / 0.06f)));
+                    LowPass(n, 2200f); HighPass(n, 500f);
+                    Mix(a, n, 0f, 0.5f);
+                    return Finish(a, 0.4f);
+                }
+                case "morph_condense": // C09 noise swell 0.14 s band-passed around 1.2 kHz, ending in a 300 Hz tick
+                {
+                    var a = Render(0.2f, t =>
+                    {
+                        float swell = t < 0.14f ? Smooth(t / 0.14f) : 0f;
+                        return Noise(rng) * swell;
+                    });
+                    HighPass(a, 800f); LowPass(a, 1700f);
+                    var tick = Render(0.05f, t => Mathf.Sin(2f * Mathf.PI * 300f * t) * Env(t, 0.002f, 0.015f));
+                    Mix(a, tick, 0.14f, 1.4f);
+                    return Finish(a, 0.45f);
                 }
                 case "deny": // two short low blips
                 {

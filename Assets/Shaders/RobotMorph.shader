@@ -122,7 +122,7 @@ Shader "Stateless/RobotMorph"
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
-            Cull Back
+            Cull Off   // C09: back faces are shaded as glowing matter (see Frag) so partly dissolved pieces are not hollow white shells
             ZWrite On
 
             HLSLPROGRAM
@@ -223,7 +223,7 @@ Shader "Stateless/RobotMorph"
                 return output;
             }
 
-            void Frag(Varyings input, out half4 outColor : SV_Target0
+            void Frag(Varyings input, FRONT_FACE_TYPE isFront : FRONT_FACE_SEMANTIC, out half4 outColor : SV_Target0
             #ifdef _WRITE_RENDERING_LAYERS
                 , out float4 outRenderingLayers : SV_Target1
             #endif
@@ -283,7 +283,19 @@ Shader "Stateless/RobotMorph"
                 ApplyDecalToSurfaceData(input.positionCS, surfaceData, inputData);
             #endif
 
+                // C09: the inside of the hollow (back faces) reads as glowing matter: edge colour x 0.35, mostly unlit, plus a trace of the lit body.
+                bool backFace = !IS_FRONT_VFACE(isFront, true, false) && _Dissolve > 0.001;
+                if (backFace)
+                {
+                    inputData.normalWS = -inputData.normalWS;
+                    surfaceData.emission = 0;
+                }
                 half4 color = UniversalFragmentPBR(inputData, surfaceData);
+                if (backFace)
+                {
+                    half3 glow = _EdgeColor.rgb * 0.35 + _Tint.rgb * (0.25 * _TintAmount);
+                    color.rgb = color.rgb * 0.15 + glow * step(0.001, _Dissolve);
+                }
                 color.rgb = MixFog(color.rgb, inputData.fogCoord);
                 color.a = 1.0;
                 outColor = color;
