@@ -25,7 +25,7 @@ sc = bpy.context.scene
 sc.render.fps = 30
 if STAGE == "build":
     for a in list(bpy.data.actions):
-        if a.users == 0 or not a.name.startswith(("Morph_", "Carry_")):
+        if a.users == 0 or not a.name.startswith(("Morph_", "Carry_", "Idle_", "Refuse")):
             bpy.data.actions.remove(a)
 
 def upd(): bpy.context.view_layer.update()
@@ -213,7 +213,41 @@ def carry():
     hands = (0.14, -0.25, 0.985)
     return 1, [author(0, sp=(3, 0), hands=hands), author(1, sp=(3, 0), hands=hands)]
 
-CLIPS = {"Morph_Melt": melt, "Morph_Puff": puff, "Morph_Rise": rise, "Morph_Condense": condense, "Carry_Hold": carry}
+# ---- C18: personality clips. Neutral stand N at both ends so they loop/blend with locomotion.
+def idle_fidget():
+    # A curious glance left, a weight shift while the head drifts, a quick check right, then a small shoulder
+    # roll as a settle. Head leads, chest follows (LAG); every glance is preceded by a small counter-move.
+    return 59, [
+        author(0, **N),
+        author(5, h=(0.004, 0, 0.0), hd=(0, -4), ch=(0, -1), arms=(70, 0, 0)),                         # anticipation: tiny counter-turn
+        author(10, h=(0.012, 0, -0.004), hd=(-2, 28), ch=(0, 8), arms=(70, 0, 0)),                     # glance left (head tilts up a touch)
+        author(17, h=(0.022, 0, -0.008), hd=(-3, 30), ch=(0, 9), sp=(0, 3), arms=(68, 0, 0)),          # moving hold: weight shifts right
+        author(24, h=(0.020, 0, -0.006), hd=(-1, 28), ch=(0, 8), sp=(0, 2), arms=(69, 0, 0)),
+        author(29, h=(0.010, 0, -0.002), hd=(0, 4), ch=(0, 0), arms=(70, 0, 0)),                        # whip back through centre
+        author(34, h=(-0.012, 0, -0.004), hd=(1, -28), ch=(0, -8), arms=(70, 0, 0)),                   # check right
+        author(40, h=(-0.020, 0, -0.008), hd=(-1, -30), ch=(0, -9), sp=(0, -3), arms=(68, 0, 0)),      # weight shifts left
+        author(46, h=(-0.014, 0, -0.004), hd=(0, -28), ch=(0, -8), arms=(70, 0, 0)),
+        author(49, h=(-0.006, 0, 0.004), hd=(2, -8), ch=(0, -2), shr=4, arms=(70, 0, 0)),
+        author(52, h=(0, 0, 0.012), hd=(0, 0), ch=(0, 0), shr=10, arms=(70, 0, 0)),                    # shoulders lift
+        author(56, h=(0, 0, -0.004), shr=-2, arms=(70, 0, 0)),                                         # drop with a small overshoot
+        author(59, **N),
+    ]
+
+def refuse():
+    return 8, [
+        author(0, **N),
+        author(1, hd=(0, -4), ch=(-1, 0), arms=(70, 0, 0)),                    # anticipation: tiny wind-up the other way
+        author(2, hd=(0, 20), ch=(-4, 0), arms=(70, 0, 0)),
+        author(4, hd=(0, -20), ch=(-4, 0), arms=(70, 0, 0)),
+        author(6, hd=(0, 12), ch=(-4, 0), arms=(70, 0, 0)),
+        author(7, hd=(0, -3), ch=(-1.5, 0), arms=(70, 0, 0)),
+        author(8, **N),
+    ]
+
+CLIPS = {"Morph_Melt": melt, "Morph_Puff": puff, "Morph_Rise": rise, "Morph_Condense": condense, "Carry_Hold": carry,
+         "Idle_Fidget": idle_fidget, "Refuse": refuse}
+CLIP_LAG = {"Refuse": dict(LAG, hd=0.3, ch=0.2, sp=0.1, h=0.0), "Idle_Fidget": dict(LAG, hd=2.0, ch=3.0, sp=2.0, shr=1.5)}
+NEW_CLIPS = ("Idle_Fidget", "Refuse")
 
 # ---------------------------------------------------------------- bake
 def bake(name, last, keys):
@@ -225,7 +259,7 @@ def bake(name, last, keys):
     sc.frame_start, sc.frame_end = 0, last
     log = []
     for f in range(last + 1):
-        c = sample(keys, f, last) if last > 1 else dict(keys[min(f, len(keys) - 1)][1])
+        c = sample(keys, f, last, CLIP_LAG.get(name, LAG)) if last > 1 else dict(keys[min(f, len(keys) - 1)][1])
         apply_channels(c)
         mz = min(head_w(s + 'Foot').z for s in ('Left', 'Right'))
         log.append(round(mz - 0.099, 3))
@@ -258,7 +292,8 @@ def evidence(name, act):
     bpy.ops.mesh.primitive_plane_add(size=1.6, location=(0, 0, -0.002)); fl = bpy.context.view_layer.objects.active
     prev = sc.frame_current
     cells = []
-    for f in range(last + 1):
+    frames = list(range(last + 1)) if last <= 20 else sorted(set(range(0, last + 1, 5)) | {last})
+    for f in frames:
         sc.frame_set(f)
         cam.location = (2.6, -3.4, 3.1)
         tmp = EVID + "_tmp.png"; sc.render.filepath = tmp
@@ -269,14 +304,14 @@ def evidence(name, act):
     rows = [np.concatenate(cells[i:i + per] + [np.ones_like(cells[0])] * (per - len(cells[i:i + per])), axis=1) for i in range(0, len(cells), per)]
     both = np.concatenate(rows[::-1], axis=0)   # image rows are bottom-up
     out = bpy.data.images.new("ev", width=both.shape[1], height=both.shape[0], alpha=True)
-    out.pixels = both.ravel().tolist(); out.filepath_raw = EVID + f"C11_{name}.png"; out.file_format = 'PNG'; out.save()
+    out.pixels = both.ravel().tolist(); out.filepath_raw = EVID + f"C18_{name}.png"; out.file_format = 'PNG'; out.save()
     bpy.data.images.remove(out)
     bpy.data.objects.remove(fl, do_unlink=True); bpy.data.objects.remove(cam, do_unlink=True)
     sc.frame_set(prev)
 
 if STAGE == "build":
     for name, act in actions.items():
-        evidence(name, act)
+        if name in NEW_CLIPS: evidence(name, act)
     arm.animation_data.action = actions["Morph_Melt"]
     reset_pose()
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
