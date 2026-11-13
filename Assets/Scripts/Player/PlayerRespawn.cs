@@ -5,9 +5,8 @@ using UnityEngine;
 namespace Stateless.Player
 {
     /// <summary>
-    /// Death/respawn sequencing (PLAN 4.8). Minimal body for T16: disables input, fires Died,
-    /// waits 0.8 s, then respawns at the position recorded on Awake as Solid. T19 replaces the
-    /// respawn target with ChamberManager.Instance.RespawnPlayer().
+    /// Death/respawn sequencing (PLAN 4.8). Disables input, fires Died, waits 0.8 s, then respawns via
+    /// ChamberManager.Instance.RespawnPlayer() (fallback: position recorded on Awake, for scenes without a manager).
     /// </summary>
     [RequireComponent(typeof(PlayerStateMachine))]
     public class PlayerRespawn : MonoBehaviour
@@ -43,9 +42,14 @@ namespace Stateless.Player
         private IEnumerator RespawnRoutine()
         {
             yield return new WaitForSeconds(respawnDelay);
-            if (_carry != null && _carry.IsHolding) _carry.Drop();
-            _machine.ForceSwitch(MatterState.Solid);
-            _motor.Teleport(_spawn);
+            if (Stateless.World.ChamberManager.Instance != null)
+                Stateless.World.ChamberManager.Instance.RespawnPlayer();
+            else
+            {
+                if (_carry != null && _carry.IsHolding) _carry.Drop();
+                _machine.ForceSwitch(MatterState.Solid);
+                _motor.Teleport(_spawn);
+            }
             SetInput(true);
             IsDying = false;
             Respawned?.Invoke();

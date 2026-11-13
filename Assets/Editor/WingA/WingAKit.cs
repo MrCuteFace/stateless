@@ -159,8 +159,8 @@ namespace Stateless.EditorTools
                 if (includeSouthWall) Place("Pillar", pillars, new Vector3(6f * sx, 0f, 0f), 0f, sx > 0 ? "Pillar_SE" : "Pillar_SW");
             }
 
-            // Checkpoint trigger (component added in T19).
-            Trigger("Checkpoint", root, new Vector3(0f, 1.5f, -1.25f), new Vector3(4f, 3f, 1.5f));
+            // Checkpoint trigger; chamber builders set chamberIndex.
+            Trigger("Checkpoint", root, new Vector3(0f, 1.5f, -1.25f), new Vector3(4f, 3f, 1.5f)).AddComponent<Stateless.World.Checkpoint>();
             return shell;
         }
 
