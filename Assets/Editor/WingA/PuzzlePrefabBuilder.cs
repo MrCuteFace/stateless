@@ -275,7 +275,19 @@ namespace Stateless.EditorTools
             WingAKit.SetRef(s, "handle", handle.transform);
             WingAKit.SetValue(s, "pulledEuler", new Vector3(55, 0, 0));
             var lvLight = AddLight(root.transform, "#B68CFF", 2f, 3f, new Vector3(0, 1.4f, 0.4f));
-            Feedback(root, PuzzleFeedback.Kind.Lever, null, null, lvLight, handle.GetComponent<Renderer>(), "M_AccentGas", Hex("#B68CFF"));
+            // E3: the knob uses its own saturated-violet material (the shared M_AccentGas base is pale lilac and read white under light + bloom).
+            var knobMat = AssetDatabase.LoadAssetAtPath<Material>(Mats + "M_LeverKnob.mat");
+            if (knobMat == null)
+            {
+                knobMat = new Material(AssetDatabase.LoadAssetAtPath<Material>(Mats + "M_AccentGas.mat"));
+                AssetDatabase.CreateAsset(knobMat, Mats + "M_LeverKnob.mat");
+            }
+            knobMat.SetColor("_BaseColor", Hex("#5A2BD8")); knobMat.SetFloat("_Smoothness", 0.25f);
+            EditorUtility.SetDirty(knobMat);
+            var hr = handle.GetComponent<Renderer>(); var hm = hr.sharedMaterials;
+            for (int i = 0; i < hm.Length; i++) if (hm[i] != null && hm[i].name == "M_AccentGas") hm[i] = knobMat;
+            hr.sharedMaterials = hm;
+            Feedback(root, PuzzleFeedback.Kind.Lever, null, null, lvLight, hr, "M_LeverKnob", Hex("#4A18D0")); // E3: saturated violet (was pale #B68CFF x3 = white-hot knob under bloom)
             Save(root, "Lever");
         }
 

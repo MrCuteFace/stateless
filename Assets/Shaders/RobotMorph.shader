@@ -261,7 +261,11 @@ Shader "Stateless/RobotMorph"
                 surfaceData.alpha = 1.0;
                 half edge = (1.0 - smoothstep(0.0, max(_EdgeWidth, 1e-4), d)) * step(0.001, _Dissolve);
                 half soft = (1.0 - smoothstep(0.0, max(_EdgeWidth * 3.5, 1e-4), d)) * dActive;
-                surfaceData.emission = _EmissionColor.rgb + _Tint.rgb * (0.6 * _TintAmount) + _EdgeColor.rgb * edge + edgeHue * (0.9 * soft);
+                // E3: between dissolve 0.1 and 0.88 (never at rest or at the end frames) the whole dissolving mesh takes a minimum edge-hue tint:
+                // the edge sheet itself is pushed from pale (violet-white, cream) to the saturated hue so no fragment reads as a white scrap.
+                half midF = smoothstep(0.03, 0.10, _Dissolve) * (1.0 - smoothstep(0.80, 0.88, _Dissolve)) * dActive;
+                half3 edgeCol = lerp(_EdgeColor.rgb, edgeHue * max(_EdgeColor.r, max(_EdgeColor.g, _EdgeColor.b)) * 0.6, 0.85 * midF);   // x0.6: a hot saturated edge still blooms to white
+                surfaceData.emission = _EmissionColor.rgb + _Tint.rgb * (0.6 * _TintAmount) + edgeCol * edge + edgeHue * (0.9 * soft);
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = input.positionWS;
@@ -303,15 +307,14 @@ Shader "Stateless/RobotMorph"
                 if (backFace)
                 {
                     half midW = smoothstep(0.1, 0.25, _Dissolve) * (1.0 - smoothstep(0.8, 1.0, _Dissolve));   // C20: stronger back-face glow while the dissolve is mid-way
-                    half3 glow = _EdgeColor.rgb * (0.35 + 0.55 * midW) + _Tint.rgb * (0.25 * _TintAmount);
+                    half3 glow = edgeCol * (0.35 + 0.55 * midW) + _Tint.rgb * (0.25 * _TintAmount);
                     color.rgb = color.rgb * 0.15 + glow * step(0.001, _Dissolve);
                 }
                 else
                 {
                     // C20: front faces of a partly dissolved body keep their luminance but take the edge hue (no lit white/cream shell)
-                    half midF = smoothstep(0.08, 0.25, _Dissolve) * (1.0 - smoothstep(0.85, 1.0, _Dissolve)) * dActive;
                     half lum = dot(color.rgb, half3(0.3, 0.55, 0.15));
-                    color.rgb = lerp(color.rgb, edgeHue * lum * 0.95, 0.6 * midF);
+                    color.rgb = lerp(color.rgb, edgeHue * (lum * 0.9 + 0.10), 0.9 * midF);   // E3: stronger, with a small hue floor
                 }
                 color.rgb = MixFog(color.rgb, inputData.fogCoord);
                 color.a = 1.0;

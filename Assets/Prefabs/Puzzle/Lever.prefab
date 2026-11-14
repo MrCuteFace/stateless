@@ -162,7 +162,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 310dbf8dfe1927e4f93ccc491cccae30, type: 2}
-  - {fileID: 2100000, guid: e921cf4fa9db4ea489a588e41e5673c1, type: 2}
+  - {fileID: 2100000, guid: 1cee3ecfb265d8d4da12ef7ba05f87bf, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -363,8 +363,8 @@ MonoBehaviour:
   bursts: []
   accentLight: {fileID: 4132232577470655110}
   glowRenderer: {fileID: 1860594182313981587}
-  glowMaterial: M_AccentGas
-  glowColor: {r: 0.7137255, g: 0.54901963, b: 1, a: 1}
+  glowMaterial: M_LeverKnob
+  glowColor: {r: 0.2901961, g: 0.09411765, b: 0.8156863, a: 1}
   glowColorAlt: {r: 0.90588236, g: 3, b: 1.8117647, a: 3}
 --- !u!1 &8923641739466350095
 GameObject:

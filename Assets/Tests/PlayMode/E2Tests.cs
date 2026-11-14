@@ -170,7 +170,7 @@ namespace Stateless.Tests
             return ScreenCapture.CaptureScreenshotAsTexture();
         }
 
-        private static IEnumerator GlideStrip(ChamberRig r, int index, string file)
+        internal static IEnumerator GlideStrip(ChamberRig r, int index, string file, string dir = "Screenshots/WingA/C20")
         {
             // park the player at the previous chamber's door, let the camera settle, then walk into the new chamber (teleport = the first entry)
             r.Mgr.SetCurrent(index - 1);
@@ -189,7 +189,7 @@ namespace Stateless.Tests
                 yield return new WaitForEndOfFrame();
                 cells[c] = Grab();
                 var cam = Camera.main.GetComponent<Stateless.Cameras.FollowCamera>();
-                Debug.Log("[E2] glide c" + (index + 1) + " cell " + c + " frame " + f + " weight " + cam.GlideWeight.ToString("0.00") + " fov " + Camera.main.fieldOfView.ToString("0.0"));
+                Debug.Log("[E2] glide c" + (index + 1) + " cell " + c + " frame " + f + " weight " + cam.GlideWeight.ToString("0.00") + " fov " + Camera.main.fieldOfView.ToString("0.0") + " cam " + Camera.main.transform.position + " pl " + r.Player.transform.position + " scr " + Screen.width + "x" + Screen.height + " robotPx " + (Camera.main.WorldToScreenPoint(r.Player.transform.position + Vector3.up * 1.65f).y - Camera.main.WorldToScreenPoint(r.Player.transform.position).y).ToString("0"));
             }
             Time.captureDeltaTime = 0f;
             int w = cells[0].width / 2, h = cells[0].height / 2;
@@ -213,8 +213,8 @@ namespace Stateless.Tests
                 UnityEngine.Object.Destroy(small); UnityEngine.Object.Destroy(cells[c]);
             }
             sheet.Apply();
-            Directory.CreateDirectory("Screenshots/WingA/C20");
-            File.WriteAllBytes("Screenshots/WingA/C20/" + file + ".png", sheet.EncodeToPNG());
+            Directory.CreateDirectory(dir);
+            File.WriteAllBytes(dir + "/" + file + ".png", sheet.EncodeToPNG());
             UnityEngine.Object.Destroy(sheet);
         }
 

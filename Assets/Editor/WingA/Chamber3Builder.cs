@@ -64,9 +64,57 @@ namespace Stateless.EditorTools
                 var lp = root.transform.InverseTransformPoint(l.transform.position);
                 if (Mathf.Abs(lp.x - 4f) < 4.5f && lp.z < -8f) { l.intensity *= 0.15f; l.range = Mathf.Min(l.range, 4f); }
             }
+            // E3: C3 wall glare. (a) dimmer warm fixture emissive on the wall lights near the pedestal, (b) mid-grey accent panel + dark trim band
+            // on the north wall directly behind the pedestal, so the white wall no longer competes with the Gas cloud.
+            var dimLight = GetOrMakeMat("M_LightWarmDim", "#FFC27A", 0.9f, "#FFB066", 1.1f);
+            foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                bool isWl = false; for (var t = mr.transform; t != null && t != root.transform; t = t.parent) if (t.name.StartsWith("WallLight_")) { isWl = true; break; }
+                if (!isWl) continue;
+                var lp = root.transform.InverseTransformPoint(mr.transform.position);
+                if (!(Mathf.Abs(lp.x - 4f) < 4.5f && lp.z < -8f)) continue;
+                var mats = mr.sharedMaterials; bool ch = false;
+                for (int i = 0; i < mats.Length; i++) if (mats[i] != null && mats[i].name == "M_LightWarm") { mats[i] = dimLight; ch = true; }
+                if (ch) mr.sharedMaterials = mats;
+            }
+            var panelMat = GetOrMakeMat("M_C3PanelAccent", "#3E4A5C", 0f, "#000000", 0f);
+            var trimMat = GetOrMakeMat("M_C3TrimDark", "#161C26", 0f, "#000000", 0f);
+            AccentBox(root.transform, "Accent_Panel_3", new Vector3(4f, 3.3f, -11.72f), new Vector3(3.6f, 1.5f, 0.05f), panelMat);
+            AccentBox(root.transform, "Accent_Trim_3", new Vector3(4f, 2.62f, -11.72f), new Vector3(5.4f, 0.22f, 0.07f), trimMat);
             WingAKit.SavePrefab(root, PrefabPath);
             AssetDatabase.SaveAssets();
             Debug.Log("[Chamber3Builder] built " + PrefabPath);
+        }
+
+        static Material GetOrMakeMat(string name, string hex, float _unused, string emHex, float emI)
+        {
+            string path = "Assets/Art/Materials/" + name + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/M_Wall.mat").shader);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            ColorUtility.TryParseHtmlString(hex, out var c);
+            m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", 0.35f); m.SetFloat("_Metallic", 0f);
+            if (emI > 0f)
+            {
+                ColorUtility.TryParseHtmlString(emHex, out var e);
+                m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", e.linear * emI);
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            }
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static void AccentBox(Transform root, string name, Vector3 pos, Vector3 size, Material mat)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            g.name = name; g.layer = LayerMask.NameToLayer("Environment");
+            Object.DestroyImmediate(g.GetComponent<Collider>());
+            g.transform.SetParent(root, false); g.transform.localPosition = pos; g.transform.localScale = size;
+            var r = g.GetComponent<MeshRenderer>(); r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
     }
 }

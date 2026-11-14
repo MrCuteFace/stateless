@@ -62,7 +62,7 @@ namespace Stateless.Cameras
         [Tooltip("Any movement input blends the glide out over this many seconds.")]
         [SerializeField] private float glideInputBlend = 0.3f;
         [Tooltip("Overview rig relative to the chamber: height = x + depth * y, distance south of the chamber middle = depth * z.")]
-        [SerializeField] private Vector3 glideRig = new Vector3(4.5f, 0.72f, 0.5f);
+        [SerializeField] private Vector3 glideRig = new Vector3(2.0f, 0.40f, 0.75f);
         [SerializeField] private float glideFov = 5f;
         [Tooltip("Where the overview looks, as a fraction of chamber depth north of the chamber middle (negative = south).")]
         [SerializeField] private float glideLookShift = -0.02f;
