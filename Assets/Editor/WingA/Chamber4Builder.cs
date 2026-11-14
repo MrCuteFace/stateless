@@ -28,6 +28,13 @@ namespace Stateless.EditorTools
             WingAKit.Place("Wall_Glass_2m", cage, new Vector3(-2f, 0f, -9f), 90f, "Cage_Glass_A");
             WingAKit.Place("Wall_Glass_2m", cage, new Vector3(-2f, 0f, -11f), 90f, "Cage_Glass_B");
             WingAKit.Place("Pillar", cage, new Vector3(-2f, 0f, -8f), 0f, "Cage_Pillar");
+            // E2: from the south the 4 m cage front (slot/vent walls and the corner pillar) sat between the camera and the Gas player inside the cage
+            // (its pale top and face read as a white box over the cloud). Fade them with the markers when they cover the player.
+            foreach (var n in new[] { "Cage_Slot", "Cage_Vent", "Cage_Pillar" })
+            {
+                var fade = cage.Find(n).gameObject.AddComponent<Stateless.Cameras.FadeWithEnvironment>();
+                WingAKit.SetValue(fade, "padding", 0.5f);
+            }
 
             // Heater strip across the slot mouth (starts active, powered = off).
             var heater = WingAKit.Place<HazardZone>("HeaterCoil", root.transform, new Vector3(-4.675f, 0f, -6.55f), 0f, "Heater_4");

@@ -730,13 +730,13 @@ namespace Stateless.EditorTools
                 main.duration = 1f; main.loop = true; main.playOnAwake = true;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 1.5f);
                 main.startSpeed = 0f;
-                main.startSize = new ParticleSystem.MinMaxCurve(0.5f, 0.8f);
+                main.startSize = new ParticleSystem.MinMaxCurve(1.0f, 1.5f);   // E2: bigger puffs, the cloud must read 100-130 px wide at gameplay distance
                 main.startColor = Color.white;
                 main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
                 main.simulationSpace = ParticleSystemSimulationSpace.Local;
                 main.maxParticles = 40;
                 var em = ps.emission; em.rateOverTime = 20f;
-                var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.34f; sh.position = new Vector3(0f, 0f, 0f);
+                var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.55f; sh.position = new Vector3(0f, 0f, 0f);
                 sh.scale = new Vector3(1f, 0.7f, 1f);   // flattened so the lowest puffs do not slice into the floor (hard depth edge)
                 var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.Local;
                 vel.x = 0f; vel.y = 0f; vel.z = 0f;
@@ -749,8 +749,8 @@ namespace Stateless.EditorTools
                 sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.8f, 1f, 1.1f));
                 var col = ps.colorOverLifetime; col.enabled = true;
                 var g = new Gradient();
-                g.SetKeys(new[] { new GradientColorKey(Hex("#CDB8FF"), 0f), new GradientColorKey(Hex("#A57BFF"), 1f) },
-                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.42f, 0.2f), new GradientAlphaKey(0.42f, 0.7f), new GradientAlphaKey(0f, 1f) });
+                g.SetKeys(new[] { new GradientColorKey(Hex("#9B78FF"), 0f), new GradientColorKey(Hex("#5A2EC8"), 1f) },
+                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.78f, 0.2f), new GradientAlphaKey(0.78f, 0.7f), new GradientAlphaKey(0f, 1f) });
                 col.color = g;
                 var tsa = ps.textureSheetAnimation; tsa.enabled = true;
                 tsa.numTilesX = 2; tsa.numTilesY = 2; tsa.animation = ParticleSystemAnimationType.WholeSheet;
@@ -782,8 +782,8 @@ namespace Stateless.EditorTools
                 vel.x = 0f; vel.y = 0.25f; vel.z = 0f;
                 var col = ps.colorOverLifetime; col.enabled = true;
                 var g = new Gradient();
-                g.SetKeys(new[] { new GradientColorKey(Hex("#D9CCFF"), 0f), new GradientColorKey(Hex("#B68CFF"), 1f) },
-                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.30f, 0.25f), new GradientAlphaKey(0f, 1f) });
+                g.SetKeys(new[] { new GradientColorKey(Hex("#B396FF"), 0f), new GradientColorKey(Hex("#6D44DD"), 1f) },
+                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.38f, 0.25f), new GradientAlphaKey(0f, 1f) });
                 col.color = g;
                 var sz = ps.sizeOverLifetime; sz.enabled = true;
                 sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.9f, 1f, 1.7f));

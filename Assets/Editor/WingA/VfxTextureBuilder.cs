@@ -38,7 +38,7 @@ namespace Stateless.EditorTools
 
             // C13: gas cloud materials. M_GasCloud = alpha-blended cloud puffs, M_GasCore = additive HDR core glow.
             BuildMaterial("M_GasCloud", "T_CloudPuff", false);
-            BuildMaterial("M_GasCore", "T_SoftCircle", true, new Color(0.85f, 0.72f, 1f) * 1.25f, 3010);   // spec #E9DCFF x 2.2 blew out to a white lamp under bloom; violet-white x 1.25, drawn after the body
+            BuildMaterial("M_GasCore", "T_SoftCircle", true, new Color(0.66f, 0.50f, 1f) * 1.05f, 3010);   // E2: deeper violet and lower so the core no longer blows out to a white lamp on bright surfaces   // spec #E9DCFF x 2.2 blew out to a white lamp under bloom; violet-white x 1.25, drawn after the body
 
             AssetDatabase.SaveAssets();
             // The URP particle shader resets the custom queue on import; set it last: the core draws after the cloud body.

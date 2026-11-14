@@ -58,6 +58,12 @@ namespace Stateless.EditorTools
             WingAKit.PlaceSign(root.transform, "SM_Sign_Space", "Sign_Space", new Vector3(-1f, 1.6f, -4.74f));
 
             ChamberDressing.Apply(root, 2);
+            // E2: the wall lights beside the pedestal lit the lever wall to pure white and blew the Gas cloud out there; dim and shorten them.
+            foreach (var l in root.GetComponentsInChildren<Light>(true))
+            {
+                var lp = root.transform.InverseTransformPoint(l.transform.position);
+                if (Mathf.Abs(lp.x - 4f) < 4.5f && lp.z < -8f) { l.intensity *= 0.15f; l.range = Mathf.Min(l.range, 4f); }
+            }
             WingAKit.SavePrefab(root, PrefabPath);
             AssetDatabase.SaveAssets();
             Debug.Log("[Chamber3Builder] built " + PrefabPath);

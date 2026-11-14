@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 5715365339246252391}
   - component: {fileID: 9126493490362097716}
   - component: {fileID: 7968954109685648470}
+  - component: {fileID: 3952734775087976698}
   - component: {fileID: 3934139408410468126}
   m_Layer: 8
   m_Name: Crate_Rail
@@ -116,6 +117,21 @@ MonoBehaviour:
   worldAxis: {x: 1, y: 0, z: 0}
   minOffset: -2
   maxOffset: 2
+--- !u!114 &3952734775087976698
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2872531186790585022}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc79288c418fea04db5b7f4121b90eb0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fadedAlpha: 0.3
+  fadedEmission: -1
+  padding: 0
 --- !u!114 &3934139408410468126
 MonoBehaviour:
   m_ObjectHideFlags: 0

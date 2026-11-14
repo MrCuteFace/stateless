@@ -29,7 +29,7 @@ namespace Stateless.FX
         private ParticleSystem.Particle[] _buf = new ParticleSystem.Particle[256];
         private const float ImplodeMaxLife = 0.22f;   // C14: while imploding no particle outlives 220 ms
         // C15: the authored violet of the puffs (colour-over-lifetime #CDB8FF -> #A57BFF, wisps #D9CCFF -> #B68CFF, averaged). The tint is converted to a multiplier of this base.
-        private static readonly Color AuthoredViolet = new Color(0.73f, 0.60f, 1f);
+        private static readonly Color AuthoredViolet = new Color(0.51f, 0.38f, 0.93f);   // E2: deeper violet (#9B78FF -> #5A2EC8 body, #B396FF -> #6D44DD wisps)
         private float _bodyRate, _wispsRate, _wispsDist, _motesRate, _bodyOrbit, _motesOrbit, _lightBase;
         private Vector3 _bodyShapePos, _wispShapePos;
         private Color _coreBase = Color.white;
@@ -204,7 +204,7 @@ namespace Stateless.FX
 
             // Scale: radius, shrinks to a point as density -> 0 (sqrt keeps a half-dense cloud at 70 %); breath +-4 %; stretch along the velocity.
             float breath = 1f + 0.04f * Mathf.Sin(_breathPhase);
-            float s = Mathf.Max(0.0001f, p.radius * Mathf.Sqrt(sat) * breath);
+            float s = Mathf.Max(0.0001f, p.radius * Mathf.Sqrt(sat) * breath * Footprint());
             Vector3 lv = transform.InverseTransformDirection(_vel);
             float k = 0.12f / 4.6f;
             Vector3 stretch = new Vector3(1f + Mathf.Min(Mathf.Abs(lv.x) * k, 0.18f),
@@ -239,6 +239,15 @@ namespace Stateless.FX
                 _coreR.SetPropertyBlock(_mpb);
                 _coreR.enabled = ci > 0.002f;
             }
+        }
+
+        /// <summary>E2: minimum on-screen footprint. At the gameplay camera distance (~8.2 m) this is 1; farther cameras (the establishing glide) grow the cloud up to x1.5 so it never shrinks below about the same pixel width.</summary>
+        private float Footprint()
+        {
+            var cam = Camera.main;
+            if (cam == null || _cloud == null) return 1f;
+            float dist = Vector3.Distance(cam.transform.position, _cloud.position);
+            return Mathf.Clamp(dist / 8.5f, 1f, 1.5f);
         }
 
         /// <summary>C14: while the cloud implodes, cap every live particle's remaining lifetime (it only ever shrinks, so nothing outlives 220 ms).</summary>

@@ -208,6 +208,10 @@ namespace Stateless.EditorTools
             Mesh(root.transform, "Mesh", "SM_Crate", null, L("Puzzle"));
             root.AddComponent<PushableCrate>();
             root.AddComponent<CrateRail>();
+            // E2: a crate between the camera and the player (Liquid parked behind the C5 crate) hid them completely; it ghosts only while it really covers the player.
+            var crateFade = root.AddComponent<Stateless.Cameras.FadeWithEnvironment>();
+            WingAKit.SetValue(crateFade, "fadedAlpha", 0.3f);
+            WingAKit.SetValue(crateFade, "padding", 0.0f);
             var dust = Burst(root.transform, "Dust", "M_Particle_Soft", Vector3.zero, 0.4f, 0.3f, 0.7f, 0.5f, new Color(0.75f, 0.72f, 0.65f, 0.35f), -0.05f, 0f, true);
             Feedback(root, PuzzleFeedback.Kind.Crate, new[] { dust }, null, null, null, null, Color.white);
             Save(root, "Crate_Rail");
