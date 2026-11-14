@@ -236,6 +236,7 @@ namespace Stateless.EditorTools
                 if (mn == "Morph_Rise" || mn == "Morph_Condense")
                 {
                     // Exit at 0.85 (not 1.0, deviation): the clips start 70/90 ms into the 300 ms morph, so exit 1.0 + 0.08 s would put Locomotion at ~0.45-0.47 s.
+                    st.speed = 1.5f;   // C20: knees/arms recover faster, the clip is neutral by ~270 ms so the end of the 300 ms morph reads as idle (exit time is normalised, so Locomotion arrives earlier)
                     var tf = T(st, fall, 0.08f, true, 0.85f); tf.AddCondition(AnimatorConditionMode.IfNot, 0, "Grounded");
                     T(st, loco, 0.08f, true, 0.85f);
                 }

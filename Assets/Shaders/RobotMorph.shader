@@ -248,7 +248,8 @@ Shader "Stateless/RobotMorph"
                 half3 edgeHue = _EdgeColor.rgb / max(max(_EdgeColor.r, max(_EdgeColor.g, _EdgeColor.b)), 1e-3);
                 edgeHue = saturate((edgeHue - min(edgeHue.r, min(edgeHue.g, edgeHue.b)) * 0.85) / max(1.0 - min(edgeHue.r, min(edgeHue.g, edgeHue.b)) * 0.85, 1e-3));   // pale edges (violet-white) -> real violet, not white
                 half dActive = step(0.001, _Dissolve);
-                albedo = lerp(albedo, edgeHue * 0.8, 0.5 * saturate(_Dissolve * 3.0) * dActive);
+                // C20: harder blend (0.5 -> 0.85, reached sooner) so fragments are never a pale lit shell
+                albedo = lerp(albedo, edgeHue * 0.8, 0.85 * saturate(_Dissolve * 5.0) * dActive);
 
                 SurfaceData surfaceData = (SurfaceData)0;
                 surfaceData.albedo = albedo;
@@ -301,8 +302,16 @@ Shader "Stateless/RobotMorph"
                 half4 color = UniversalFragmentPBR(inputData, surfaceData);
                 if (backFace)
                 {
-                    half3 glow = _EdgeColor.rgb * 0.35 + _Tint.rgb * (0.25 * _TintAmount);
+                    half midW = smoothstep(0.1, 0.25, _Dissolve) * (1.0 - smoothstep(0.8, 1.0, _Dissolve));   // C20: stronger back-face glow while the dissolve is mid-way
+                    half3 glow = _EdgeColor.rgb * (0.35 + 0.55 * midW) + _Tint.rgb * (0.25 * _TintAmount);
                     color.rgb = color.rgb * 0.15 + glow * step(0.001, _Dissolve);
+                }
+                else
+                {
+                    // C20: front faces of a partly dissolved body keep their luminance but take the edge hue (no lit white/cream shell)
+                    half midF = smoothstep(0.08, 0.25, _Dissolve) * (1.0 - smoothstep(0.85, 1.0, _Dissolve)) * dActive;
+                    half lum = dot(color.rgb, half3(0.3, 0.55, 0.15));
+                    color.rgb = lerp(color.rgb, edgeHue * lum * 0.95, 0.6 * midF);
                 }
                 color.rgb = MixFog(color.rgb, inputData.fogCoord);
                 color.a = 1.0;

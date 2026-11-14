@@ -242,7 +242,7 @@ namespace Stateless.FX
                 events = new[]
                 {
                     Sfx(0, "morph_rise", 0, true), Clip(70, "Morph_Rise"),
-                    Sfx(215, "shift_solid"), Fov(215, -2f), Burst(215, "Sparks", 12), Ring(215, 0.4f, 1.6f, 250),
+                    Sfx(215, "shift_solid"), Fov(215, -2f), Burst(215, "Sparks", 12), Ring(110, 0.4f, 1.1f, 90),   // C20: ring 215/250 ms -> 110/90 ms (measured: the visible ring starts ~60 ms after the event time, so it is gone by the last strip cell at 283 ms;  the last strip cell shows no big ring)
                 },
             };
 
@@ -279,7 +279,8 @@ namespace Stateless.FX
                 // C14: lift +0.45 -> +0.20 m. The cloud centre is at 0.7 m, so 0.9 m = the chest point the robot re-forms around; +0.45 made it drift up and away.
                 cLift = new Ch(k(0, 0), k(120, 0.20f)),
                 rDissolve = new Ch(k(90, 1), k(230, 0)), rAxis = 0f, rPuff = new Ch(k(90, 0.7f), k(230, 0, E.EO)),
-                rTintA = new Ch(k(90, 0.9f), k(230, 0.2f), k(300, 0)), rTint = Violet, rEdge = PaleViolet2, rEdgeMul = 2.5f,   // C14: x5 -> x2.5, pale white scraps on the pale body
+                rTintA = new Ch(k(90, 0.9f), k(230, 0.2f), k(300, 0)), rTint = Violet, rEdge = new Color(0.62f, 0.40f, 1f), rEdgeMul = 2.2f,   // C20: saturated violet (#9E66FF) x2.2, was pale #EDE6FF x2.5 (white scraps)
+               //    // C14: x5 -> x2.5, pale white scraps on the pale body
                  rEdgeW = new Ch(k(0, 0.10f)),
                 rScale = new V3(u3(90, 1.12f), s3(215, 0.93f, 1.06f, 0.93f), s3(240, 1.06f, 0.95f, 1.06f), u3(300, 1)),
                 eBlend = new Ch(k(60, 0), k(200, 1, E.SS)),
@@ -288,7 +289,7 @@ namespace Stateless.FX
                 events = new[]
                 {
                     Sfx(0, "morph_condense", 0, true), Clip(90, "Morph_Condense"),
-                    Sfx(215, "shift_solid"), Fov(215, -2f), Burst(215, "Sparks", 12), Ring(215, 0.4f, 1.6f, 250), Burst(215, "Dust", 8),
+                    Sfx(215, "shift_solid"), Fov(215, -2f), Burst(215, "Sparks", 12), Ring(110, 0.4f, 1.1f, 90), Burst(215, "Dust", 8),   // C20: ring 215/250 ms -> 110/90 ms
                 },
             };
 

@@ -585,6 +585,27 @@ namespace Stateless.Tests
             finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
         }
 
+
+        /// <summary>C20: idle blink strip. Places the state, waits for the first natural blink (logs its time since the switch), then 8 cells 2 frames (33 ms) apart from the blink start.</summary>
+        public static IEnumerator IdleBlinkStrip(string ticket, MatterState state, string name = null)
+        {
+            StripStage st = null;
+            yield return Stage(s => st = s);
+            Time.captureDeltaTime = 1f / 60f;
+            Camera cam = null;
+            try
+            {
+                yield return Place(st, state, new Vector3(0f, 0.1f, -2f));
+                var eyes = st.Player.GetComponentInChildren<Stateless.FX.PlayerEyes>(true);
+                cam = ThreeQuarterCam(st.Player.transform);
+                int b0 = eyes.BlinkCount, f = 0;
+                while (eyes.BlinkCount == b0 && f < 300) { yield return null; f++; }
+                Debug.Log("[C20] first natural blink " + state + " " + (1.5f + f / 60f).ToString("0.00") + " s after the switch (BlinkCount " + b0 + " -> " + eyes.BlinkCount + ")");
+                yield return Capture(ticket, name ?? ("IdleBlink_" + StateName(state)), cam, 8, 2, 480, 360, 4);
+            }
+            finally { Time.captureDeltaTime = 0f; if (cam != null) UnityEngine.Object.Destroy(cam.gameObject); }
+        }
+
         // ------------------------------------------------------------------ C13: gas strips
 
         /// <summary>C13: idle strip in the gameplay camera (320 x 320 crop around the player, 6 cells 30 frames apart).</summary>

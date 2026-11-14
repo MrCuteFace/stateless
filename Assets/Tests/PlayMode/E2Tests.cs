@@ -196,19 +196,25 @@ namespace Stateless.Tests
             var sheet = new Texture2D(w * 3, h * 2, TextureFormat.RGB24, false);
             for (int c = 0; c < cells.Length; c++)
             {
-                var rt = RenderTexture.GetTemporary(w, h, 0);
-                Graphics.Blit(cells[c], rt);
-                var prev = RenderTexture.active; RenderTexture.active = rt;
+                // C20: CPU 2x2 box downscale. The old Graphics.Blit through an sRGB RenderTexture re-encoded the already
+                // sRGB screen pixels (double gamma), which made the strips look washed-out grey.
+                var src = cells[c].GetPixels32(); int sw = cells[c].width;
                 var small = new Texture2D(w, h, TextureFormat.RGB24, false);
-                small.ReadPixels(new Rect(0, 0, w, h), 0, 0); small.Apply();
-                RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
+                var dst = new Color32[w * h];
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        Color32 p0 = src[(2 * y) * sw + 2 * x], p1 = src[(2 * y) * sw + 2 * x + 1], p2 = src[(2 * y + 1) * sw + 2 * x], p3 = src[(2 * y + 1) * sw + 2 * x + 1];
+                        dst[y * w + x] = new Color32((byte)((p0.r + p1.r + p2.r + p3.r) / 4), (byte)((p0.g + p1.g + p2.g + p3.g) / 4), (byte)((p0.b + p1.b + p2.b + p3.b) / 4), 255);
+                    }
+                small.SetPixels32(dst); small.Apply();
                 int cx = (c % 3) * w, cy = (1 - c / 3) * h;
                 sheet.SetPixels(cx, cy, w, h, small.GetPixels());
                 UnityEngine.Object.Destroy(small); UnityEngine.Object.Destroy(cells[c]);
             }
             sheet.Apply();
-            Directory.CreateDirectory("Screenshots/WingA/E2");
-            File.WriteAllBytes("Screenshots/WingA/E2/" + file + ".png", sheet.EncodeToPNG());
+            Directory.CreateDirectory("Screenshots/WingA/C20");
+            File.WriteAllBytes("Screenshots/WingA/C20/" + file + ".png", sheet.EncodeToPNG());
             UnityEngine.Object.Destroy(sheet);
         }
 

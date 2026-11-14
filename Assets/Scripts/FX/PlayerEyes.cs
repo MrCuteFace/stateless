@@ -67,6 +67,9 @@ namespace Stateless.FX
 
         // blink
         private float _nextBlink = 3.5f;
+        // C20: the first blink after a spawn / state change comes 1.2-2.5 s after the morph ends (a 3 s idle window always contains one); later gaps stay 2.8-5.5 s.
+        private const float FirstBlinkMin = 1.2f, FirstBlinkMax = 2.5f;
+        private bool _blinkArmed;
         private float _blinkT = -1f;       // < 0: no blink; seconds into the running blink
         private bool _blinkDouble, _blinkSecond;
         private float _gapT = -1f;          // gap between the two blinks of a double blink
@@ -92,7 +95,7 @@ namespace Stateless.FX
             _morph = GetComponentInParent<PlayerMorph>();
             var root = transform.parent != null ? transform.parent : transform;
             _liquidVisual = root.GetComponentInChildren<LiquidVisual>(true);
-            _nextBlink = UnityEngine.Random.Range(2.8f, 5.5f);
+            _nextBlink = UnityEngine.Random.Range(FirstBlinkMin, FirstBlinkMax);
         }
 
         private void OnEnable()
@@ -191,12 +194,13 @@ namespace Stateless.FX
             if (morphing)
             {
                 _blinkT = -1f; _gapT = -1f; _exprT = -1f; _glanceQueuedT = -1f;
-                _nextBlink = Mathf.Max(_nextBlink, 0.5f);
+                if (!_blinkArmed) { _nextBlink = UnityEngine.Random.Range(FirstBlinkMin, FirstBlinkMax); _blinkArmed = true; }   // C20: re-arm the short first interval for every morph
                 _behav = Mathf.MoveTowards(_behav, 1f, dt / 0.04f);
                 behav = _behav;
             }
             else
             {
+                _blinkArmed = false;
                 // blink scheduling
                 _nextBlink -= dt;
                 if (_blinkT < 0f && _gapT < 0f && _nextBlink <= 0f)
@@ -367,7 +371,7 @@ namespace Stateless.FX
             Centre = centre;
             float half = _spacing * 0.5f;
             // C19a E1: Gas eyes are 0.6x (they were huge square slabs); Solid keeps size 1.
-            float s = quadScale * _size * Mathf.Lerp(1f, 0.6f, w.z);
+            float s = quadScale * _size * Mathf.Lerp(1f, 0.78f, w.z);   // C20: 0.6 -> 0.78 (eyes were ~7 px wide at gameplay distance; target >= 9 px)
             // C19a E1: rounder corners (Solid 0.45 approved, Liquid 0.55, Gas 0.8 = soft pill) and a softer, weaker halo in Gas.
             _round = w.x * 0.45f + w.y * 0.55f + w.z * 0.8f;
             _haloK = w.x * 6f + w.y * 6f + w.z * 3.5f;
