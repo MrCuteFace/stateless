@@ -11,7 +11,7 @@ A 3D puzzle-platformer prototype in Unity 6 (URP). You play a small robot that c
 ![Stateless, chamber 1](.github/screenshot.png)
 
 **Download the Windows build:** see [Releases](../../releases/latest). Unzip and run `Stateless.exe`.
-Controls: `WASD` move, `Space` jump, `1/2/3` switch state, `R` reset the room.
+Controls: `WASD` move, `Space` jump / rise, `1/2/3` switch state, `E` pick up / drop, `Q` use carried item, `R` reset the room.
 
 ## What's in it
 
